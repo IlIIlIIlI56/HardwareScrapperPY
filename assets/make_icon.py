@@ -176,10 +176,30 @@ def _top_local(x, y):
     return 54 + c * dx - s * dy, 25.5 + s * dx + c * dy
 
 
-BLADE = [(-1.62, 45.18), (64.91, 20.81), (65.93, 20.68), (65.09, 21.27), (-0.38, 48.34)]
+def _extend_left(near, far, x=-16.0):
+    """Ponto em x da reta que passa por near e far (prolonga a borda para a esquerda)."""
+    (nx, ny), (fx, fy) = near, far
+    return (x, fy + (x - fx) * (ny - fy) / (nx - fx))
+
+
+def _wedge(left_a, apex, left_b):
+    """Cunha com as duas bordas prolongadas ate x = -16, nas mesmas retas."""
+    return [_extend_left(left_a, apex), apex, _extend_left(left_b, apex)]
+
+
+# Lamina e rastros: as coordenadas do SVG, com as bordas prolongadas a
+# esquerda ate x = -16 sobre as mesmas retas. No quadrado 0..64 o resultado e
+# identico (o que passa da borda e recortado); o prolongamento serve ao icone
+# adaptativo do Android, cuja camada da frente vai de -16 a 80 e que o
+# launcher recorta no formato que quiser.
+BLADE = [
+    _extend_left((-1.62, 45.18), (64.91, 20.81)),
+    (64.91, 20.81), (65.93, 20.68), (65.09, 21.27),
+    _extend_left((-0.38, 48.34), (65.09, 21.27)),
+]
 TRAILS = [
-    [(-1.41, 45.70), (27.72, 35.09), (-1.10, 46.49)],
-    [(-0.90, 47.02), (17.82, 39.98), (-0.61, 47.77)],
+    _wedge((-1.41, 45.70), (27.72, 35.09), (-1.10, 46.49)),
+    _wedge((-0.90, 47.02), (17.82, 39.98), (-0.61, 47.77)),
 ]
 SHARDS = [
     [(48.6, 24.4), (53.4, 21.4), (51.4, 26.4)],
@@ -188,9 +208,15 @@ SHARDS = [
 ]
 
 
-def _color_at(x, y):
-    """Cor do desenho no ponto (x, y) do quadro 64x64, ou None fora do quadrado."""
-    if not _in_rounded_square(x, y):
+def _color_at(x, y, tile=True):
+    """
+    Cor do desenho no ponto (x, y) do quadro 64x64, ou None (transparente).
+
+    tile=True: o icone completo, recortado no quadrado arredondado.
+    tile=False: so a camada da frente do icone adaptativo -- sem quadrado
+    nem fundo (o fundo grafite vira outra camada), sem recorte nas bordas.
+    """
+    if tile and not _in_rounded_square(x, y):
         return None
     if any(_in_polygon(x, y, p) for p in SHARDS):
         return TAG
@@ -204,16 +230,18 @@ def _color_at(x, y):
     tx, ty = _top_local(x, y)
     if _above_cut(tx, ty) and _in_glyph(tx, ty):
         return TAG
-    return GRAPHITE
+    return GRAPHITE if tile else None
 
 
-def render_rgba(size):
+def render_rgba(size, origin=0.0, span=VIEW, tile=True):
     """
+    Renderiza a janela [origin, origin + span] do quadro (nos dois eixos).
+
     Amostra o desenho numa grade SUPERSAMPLE vezes mais densa que os pixels e
     tira a media: a fracao de amostras dentro do quadrado vira o alfa, e a
     media das cores das amostras vira a cor -- e o que da a borda suave.
     """
-    scale = VIEW / size
+    scale = span / size
     step = 1.0 / SUPERSAMPLE
     total = SUPERSAMPLE * SUPERSAMPLE
     pixels = bytearray()
@@ -221,9 +249,9 @@ def render_rgba(size):
         for px in range(size):
             r = g = b = hits = 0
             for sy in range(SUPERSAMPLE):
-                y = (py + (sy + 0.5) * step) * scale
+                y = origin + (py + (sy + 0.5) * step) * scale
                 for sx in range(SUPERSAMPLE):
-                    color = _color_at((px + (sx + 0.5) * step) * scale, y)
+                    color = _color_at(origin + (px + (sx + 0.5) * step) * scale, y, tile)
                     if color is None:
                         continue
                     hits += 1
