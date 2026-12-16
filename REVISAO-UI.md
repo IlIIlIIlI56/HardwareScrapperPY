@@ -194,7 +194,7 @@ impresso; o resto da interface fica quieto.
   marca-texto. "Outros orçamentos" em linhas com régua lateral e % negativo em vermelho. A "Build
   atual" da página Build usa a mesma folha.
 - [x] **3.5 Ícone do app: "$" cortado** ✅ (no lugar da pena) — `assets/icon.svg` é a fonte do
-  desenho: "$" amarelo partido, metade de cima girando enquanto a lâmina passa da esquerda para a
+  desenho: "$" amarelo de pontas retas, partido, metade de cima girando enquanto a lâmina passa da esquerda para a
   direita, lâmina de borda a borda afinando com rastros, estilhaços. Usado no cabeçalho;
   `assets/make_icon.py` e `assets/make_android_icons.py` rasterizam as mesmas coordenadas em Python
   puro (`icon.ico` e `mipmap-*`).

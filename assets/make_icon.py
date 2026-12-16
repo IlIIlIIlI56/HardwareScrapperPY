@@ -10,7 +10,7 @@ O desenho e o "$" cortado de assets/icon.svg (o mesmo do cabecalho das
 paginas), com as MESMAS coordenadas, num quadro de 64x64:
 
   - quadrado arredondado grafite;
-  - "$" amarelo-etiqueta partido por uma diagonal: a metade de baixo desliza
+  - "$" amarelo-etiqueta, de pontas retas, partido por uma diagonal: a metade de baixo desliza
     um pouco para baixo e a esquerda; a de cima abre do lado esquerdo e ainda
     gira presa do direito, como se a lamina estivesse passando;
   - lamina branca de borda a borda, grossa na entrada (esquerda) e afinando
@@ -72,10 +72,6 @@ def _s_curve():
     return pts
 
 
-def _segments(points):
-    return list(zip(points, points[1:]))
-
-
 def _dist_segment(x, y, seg):
     (sx, sy), (ex, ey) = seg
     dx, dy = ex - sx, ey - sy
@@ -86,17 +82,22 @@ def _dist_segment(x, y, seg):
 
 class _Strokes:
     """
-    Tracos de ponta redonda (stroke-linecap/linejoin round): um ponto esta no
-    traco se a distancia ate a linha for no maximo meia espessura. Os
-    segmentos ficam numa grade para cada consulta olhar so os vizinhos.
+    Tracos de ponta reta (stroke-linecap="butt", como no SVG): um ponto esta
+    no traco se a distancia ate a linha for no maximo meia espessura e ele nao
+    estiver alem de uma das duas pontas. "Alem da ponta" e testado contra o
+    traco inteiro, nao so contra o primeiro/ultimo segmento: numa curva
+    achatada em retas curtas, a emenda vizinha arredondaria a ponta de novo.
+    Os segmentos ficam numa grade para cada consulta olhar so os vizinhos.
     """
 
     CELL = 4.0
 
     def __init__(self, strokes):
         self.grid = {}
-        for segs, half in strokes:
-            for seg in segs:
+        self.caps = []
+        for index, (points, half) in enumerate(strokes):
+            self.caps.append((half, [self._cap(points[0], points[1]), self._cap(points[-1], points[-2])]))
+            for seg in zip(points, points[1:]):
                 (ax, ay), (bx, by) = seg
                 x0 = int((min(ax, bx) - half) // self.CELL)
                 x1 = int((max(ax, bx) + half) // self.CELL)
@@ -104,11 +105,27 @@ class _Strokes:
                 y1 = int((max(ay, by) + half) // self.CELL)
                 for cx in range(x0, x1 + 1):
                     for cy in range(y0, y1 + 1):
-                        self.grid.setdefault((cx, cy), []).append((seg, half))
+                        self.grid.setdefault((cx, cy), []).append((seg, half, index))
+
+    @staticmethod
+    def _cap(end, inner):
+        """Ponta do traco e a direcao que aponta para dentro dele."""
+        dx, dy = inner[0] - end[0], inner[1] - end[1]
+        length = math.hypot(dx, dy)
+        return end, (dx / length, dy / length)
+
+    def _past_cap(self, x, y, index):
+        half, caps = self.caps[index]
+        for (px, py), (dx, dy) in caps:
+            # atras do plano da ponta, e perto dela (longe dali o traco pode
+            # legitimamente passar "atras" desse plano, como o meio do S)
+            if (x - px) * dx + (y - py) * dy < 0 and math.hypot(x - px, y - py) <= half * 1.6:
+                return True
+        return False
 
     def hit(self, x, y):
-        for seg, half in self.grid.get((int(x // self.CELL), int(y // self.CELL)), ()):
-            if _dist_segment(x, y, seg) <= half:
+        for seg, half, index in self.grid.get((int(x // self.CELL), int(y // self.CELL)), ()):
+            if _dist_segment(x, y, seg) <= half and not self._past_cap(x, y, index):
                 return True
         return False
 
@@ -134,8 +151,8 @@ def _in_rounded_square(x, y, radius=14.0):
 
 # "$" no seu proprio quadro: escala 0,8 em torno do centro (respiro no quadrado)
 _GLYPH = _Strokes([
-    (_segments(_s_curve()), 6.2 / 2),
-    ([((32, 7), (32, 57))], 5.0 / 2),
+    (_s_curve(), 6.2 / 2),
+    ([(32, 7), (32, 57)], 5.0 / 2),
 ])
 
 
