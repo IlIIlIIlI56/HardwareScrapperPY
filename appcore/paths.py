@@ -21,6 +21,7 @@ pasta do projeto, entao o comportamento e identico ao do app empacotado sem
 precisar de um "modo de desenvolvimento" separado.
 """
 
+import json
 import os
 import shutil
 import sys
@@ -169,7 +170,56 @@ def ensure_user_data():
             if not destination.exists():
                 shutil.copy2(seed_file, destination)
                 seeded.append(seed_file.name)
+            elif seed_file.name == "benchmarks.json":
+                added = merge_new_benchmarks(seed_file, destination)
+                if added:
+                    seeded.append(f"benchmarks.json (+{added} entradas novas)")
     return seeded
+
+
+def merge_new_benchmarks(seed_path, user_path):
+    """
+    Acrescenta a dados/benchmarks.json as entradas que a versao nova do app
+    trouxe e que a copia do usuario ainda nao tem (CPUs, GPUs, chipsets,
+    multiplicadores...). So ACRESCENTA: uma chave que ja existe nunca e
+    tocada, porque o usuario pode ter colado ali um benchmarks.json mesclado
+    com as proprias correcoes (pagina Database > Backup).
+
+    Sem isto, a base so era copiada na primeira execucao, e quem ja usava o
+    app nunca recebia os modelos novos de uma atualizacao.
+
+    Devolve quantas entradas foram acrescentadas.
+    """
+    try:
+        seed = json.loads(Path(seed_path).read_text(encoding="utf-8"))
+        user = json.loads(Path(user_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return 0
+    if not isinstance(seed, dict) or not isinstance(user, dict):
+        return 0
+
+    added = 0
+    for section, entries in seed.items():
+        if section.startswith("_") or not isinstance(entries, dict):
+            continue
+        mine = user.setdefault(section, {})
+        if not isinstance(mine, dict):
+            continue
+        for key, value in entries.items():
+            if key not in mine:
+                mine[key] = value
+                added += 1
+    if not added:
+        return 0
+
+    seed_date = str(seed.get("generated_reference_date") or "")
+    if seed_date > str(user.get("generated_reference_date") or ""):
+        user["generated_reference_date"] = seed_date
+
+    tmp = Path(user_path).with_name(Path(user_path).name + ".tmp")
+    tmp.write_text(json.dumps(user, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, user_path)
+    return added
 
 
 def can_reveal():

@@ -264,12 +264,27 @@ janela. Eles escrevem na mesma pasta `dados/` que o app lê:
 ```bash
 python scraper/scrape_comprasparaguai.py
 
-# so algumas categorias, para testar rapido
-python scraper/scrape_comprasparaguai.py --categories cpu gpu --max-pages 3
+# so algumas categorias, para testar rapido -- num arquivo a parte, para nao
+# substituir os dados do app por uma coleta parcial
+python scraper/scrape_comprasparaguai.py --categories cpu gpu --max-pages 3 --output teste.json
 
 # delay maior entre paginas (mais educado com o servidor)
 python scraper/scrape_comprasparaguai.py --delay 1.0
 ```
+
+A coleta **se recusa a gravar** quando alguma categoria vem vazia, ou com menos de 40% dos produtos
+que tinha na coleta anterior (só para categorias que tinham 20 ou mais): isso é página que não
+carregou ou HTML do site que mudou, não o mercado encolhendo. Os dados anteriores continuam valendo,
+e o app mostra a mensagem. `--allow-incomplete` força a gravação mesmo assim. O arquivo é gravado
+num temporário e trocado no fim, então uma falha de disco também não deixa um `products.json`
+cortado.
+
+A cada coleta gravada, `appcore/price_history.py` acrescenta os preços a `dados/historico.json`
+(últimas 12 coletas), que a interface usa para os selos ▼/▲.
+
+Ao abrir, o app acrescenta a `dados/benchmarks.json` as entradas que a versão nova de
+`data/benchmarks.json` trouxe e que a cópia do usuário ainda não tem, sem alterar nenhuma que já
+exista (`paths.merge_new_benchmarks`).
 
 ### Reaplicar a extração de specs sem raspar de novo
 

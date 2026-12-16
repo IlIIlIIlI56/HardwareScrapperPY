@@ -44,8 +44,13 @@ def _find_socket(text):
 
 INTEL_CORE_RE = re.compile(r"\bi([3579])[\s-]?(\d{4,5})([a-z]{0,3})\b", re.IGNORECASE)
 INTEL_ULTRA_RE = re.compile(r"\bultra\s?([579])\s?(\d{3})([a-z]{0,3})\b", re.IGNORECASE)
+# Linha "Core 5 120F" / "Core 7 150" (2025): mesmo soquete LGA1700, sem o
+# "i" e sem o "Ultra" -- nao casava com nenhum dos dois padroes acima.
+INTEL_CORE_N_RE = re.compile(r"\bcore\s([3579])\s(\d{3})([a-z]{0,2})\b", re.IGNORECASE)
 INTEL_LEGACY_RE = re.compile(r"\b(pentium|celeron)\s+(?:gold\s+|silver\s+)?(g?\d{4}[a-z]{0,2})\b", re.IGNORECASE)
-AMD_RYZEN_RE = re.compile(r"r(?:yzen)?\s?([3579])[\s-]?(\d{3,4})([a-z0-9]{0,4})\b", re.IGNORECASE)
+# "PRO" opcional entre a serie e o numero: o Ryzen 5 PRO 4650G (so existe
+# como PRO) ficava sem model_key nenhuma
+AMD_RYZEN_RE = re.compile(r"\br(?:yzen)?\s?([3579])(\s?pro)?[\s-]?(\d{3,4})([a-z0-9]{0,4})\b", re.IGNORECASE)
 # Athlon/APU: nao seguem o padrao "ryzen N XXXX", entao precisam da propria
 # regra -- sem ela um Athlon 3000G ficava sem model_key nenhuma e caia fora do
 # calculo, mesmo com soquete e preco perfeitamente legiveis no anuncio.
@@ -74,15 +79,19 @@ def extract_cpu(name, description=""):
             model_key = f"{family.lower()} {num.lower()}"
         else:
             m = INTEL_CORE_RE.search(norm)
+            core_n = INTEL_CORE_N_RE.search(norm)
             if m:
                 tier, num, suffix = m.groups()
                 model_key = f"i{tier}-{num}{suffix.upper()}"
+            elif core_n:
+                tier, num, suffix = core_n.groups()
+                model_key = f"core {tier} {num}{suffix.lower()}"
     elif brand == "AMD":
         m = AMD_RYZEN_RE.search(norm)
         athlon_m = AMD_ATHLON_RE.search(norm)
         if m:
-            tier, num, suffix = m.groups()
-            model_key = f"ryzen {tier} {num}{suffix.lower()}"
+            tier, pro, num, suffix = m.groups()
+            model_key = f"ryzen {tier} {'pro ' if pro else ''}{num}{suffix.lower()}"
         elif athlon_m:
             num, suffix = athlon_m.groups()
             model_key = f"athlon {num}{(suffix or '').lower()}"
@@ -97,8 +106,8 @@ def extract_cpu(name, description=""):
 # --------------------------------------------------------- Motherboard ---
 
 CHIPSET_RE = re.compile(
-    r"\b(A320|A520|A620|B350|B450|B550|B650E?|X370|X470|X570|X670E?|"
-    r"H310|H410|H470|H510|H610|H670|H770|B360|B460|B560|B660|B760|"
+    r"\b(A320|A520|A620|B350|B450|B550|B650E?|B840|B850|X370|X470|X570|X670E?|X870E?|"
+    r"H310|H370|H410|H470|H510|H610|H670|H770|B360|B365|B460|B560|B660|B760|"
     r"Z370|Z390|Z490|Z590|Z690|Z790|Z890|B860|H810|W880|"
     r"H61|H81|B75|B85|H97|Z87|Z97|H110|B150|H170|Z170|B250|Z270|B360)(?!\d)",
     re.IGNORECASE,
@@ -137,7 +146,9 @@ def extract_motherboard(name, description=""):
 
 RAM_CAPACITY_RE = re.compile(r"\b(\d{1,3})\s?GB\b(?!\s*\))", re.IGNORECASE)
 RAM_KIT_RE = re.compile(r"\((\d)\s?x\s?(\d{1,3})\s?GB\)", re.IGNORECASE)
-RAM_SPEED_RE = re.compile(r"\b(\d{3,5})\s?MHz\b", re.IGNORECASE)
+RAM_SPEED_RE = re.compile(r"\b(\d{3,5})\s?(?:MHz|MT/?s)\b", re.IGNORECASE)
+# DDR5 costuma vir anunciada so como "DDR5 6000" ou "DDR5-6000", sem unidade
+RAM_SPEED_AFTER_DDR_RE = re.compile(r"\bDDR[2-5]L?[\s-]?(\d{4})\b", re.IGNORECASE)
 RAM_DDR_RE = re.compile(r"\bDDR([2-5])L?\b", re.IGNORECASE)
 RAM_CL_RE = re.compile(r"\bC[LM]\s?(\d{1,2})\b", re.IGNORECASE)
 
@@ -154,7 +165,10 @@ def extract_ram(name, description=""):
         cap_match = RAM_CAPACITY_RE.search(text)
         capacity_gb = int(cap_match.group(1)) if cap_match else None
 
-    speed_match = RAM_SPEED_RE.search(text)
+    speed_match = RAM_SPEED_RE.search(text) or RAM_SPEED_AFTER_DDR_RE.search(text)
+    speed_mhz = int(speed_match.group(1)) if speed_match else None
+    if speed_mhz is not None and not 600 <= speed_mhz <= 12000:
+        speed_mhz = None  # um numero de modelo, nao uma velocidade
     ddr_match = RAM_DDR_RE.search(text)
     cl_match = RAM_CL_RE.search(text)
 
@@ -164,7 +178,7 @@ def extract_ram(name, description=""):
 
     return {
         "capacity_gb": capacity_gb,
-        "speed_mhz": int(speed_match.group(1)) if speed_match else None,
+        "speed_mhz": speed_mhz,
         "ddr_gen": f"DDR{ddr_match.group(1)}" if ddr_match else None,
         "cas_latency": int(cl_match.group(1)) if cl_match else None,
         "form_factor": "SODIMM" if is_notebook else "DIMM",
@@ -237,6 +251,12 @@ def extract_gpu(name, description=""):
 
     vram_match = GPU_VRAM_RE.search(text)
 
+    # A RTX 3050 de 6GB e outro chip (menos nucleos, barramento menor) com o
+    # mesmo nome comercial: ~20% mais fraca que a de 8GB. Sem isto as duas
+    # pontuavam igual, e a de 6GB parecia uma pechincha.
+    if model_key == "rtx 3050" and vram_match and int(vram_match.group(1)) == 6:
+        model_key = "rtx 3050 6gb"
+
     return {
         "brand": brand,
         "model_key": model_key,
@@ -290,7 +310,9 @@ def extract_storage(name, description=""):
 
     if "m.2" in norm or "nvme" in norm or "m2" in norm:
         interface = "nvme"
-        if "gen4" in norm or "pcie 4" in norm or "pcie4" in norm or "nvme 2" in norm:
+        if re.search(r"gen\s?5|pcie\s?5", norm):
+            interface = "nvme_gen5"
+        elif re.search(r"gen\s?4|pcie\s?4", norm) or "nvme 2" in norm:
             interface = "nvme_gen4"
     elif "ssd" in norm:
         interface = "sata_ssd"

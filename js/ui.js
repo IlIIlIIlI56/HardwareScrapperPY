@@ -141,7 +141,7 @@
   const MODEL_WORDS = {
     ryzen: "Ryzen", athlon: "Athlon", threadripper: "Threadripper", core: "Core",
     ultra: "Ultra", pentium: "Pentium", celeron: "Celeron", xeon: "Xeon",
-    arc: "Arc", ti: "Ti", super: "Super",
+    arc: "Arc", ti: "Ti", super: "Super", pro: "PRO",
   };
 
   /**
@@ -156,6 +156,7 @@
         const lw = w.toLowerCase();
         if (MODEL_WORDS[lw]) return MODEL_WORDS[lw];
         if (/^i[3579]-/.test(lw)) return "i" + lw.slice(1).toUpperCase();
+        if (/^\d+gb$/.test(lw)) return lw.slice(0, -2) + "GB"; // "rtx 3050 6gb"
         return w.toUpperCase();
       })
       .join(" ");
@@ -166,6 +167,7 @@
     sata_ssd: "SSD SATA",
     nvme: "NVMe",
     nvme_gen4: "NVMe Gen4",
+    nvme_gen5: "NVMe Gen5",
   };
 
   function fmtCapacity(gb) {

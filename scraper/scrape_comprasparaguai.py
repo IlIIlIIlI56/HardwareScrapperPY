@@ -20,6 +20,7 @@ no servidor local do app -- nenhum scraping acontece na janela.
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -163,6 +164,48 @@ class ScrapeCancelled(Exception):
     """Levantada quando `should_stop()` pede parada no meio da coleta."""
 
 
+class ScrapeIncomplete(Exception):
+    """
+    A coleta terminou, mas com cara de quebrada: alguma categoria veio vazia ou
+    muito menor que na coleta anterior. Nada e gravado -- os dados anteriores
+    continuam valendo. A mensagem e para a pessoa ler na tela.
+    """
+
+
+# Uma categoria que encolheu abaixo desta fracao do que tinha na coleta
+# anterior e tratada como falha (pagina que nao carregou no meio, HTML do site
+# mudado), nao como o mercado encolhendo de um dia para o outro. So vale para
+# categorias que tinham uma quantidade razoavel antes.
+MIN_FRACTION_OF_PREVIOUS = 0.4
+MIN_PREVIOUS_FOR_CHECK = 20
+
+
+def _previous_counts(output_path):
+    try:
+        data = json.loads(Path(output_path).read_text(encoding="utf-8"))
+        return data.get("counts_by_category") or {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def check_complete(counts_by_category, previous_counts):
+    """
+    Devolve a lista de problemas (vazia = pode gravar). Antes desta checagem,
+    uma falha de rede na primeira pagina de UMA categoria gravava um
+    products.json sem ela -- e como uma build precisa das seis, todas as builds
+    sumiam ate a proxima coleta.
+    """
+    problems = []
+    for category, count in counts_by_category.items():
+        label = CATEGORY_LABELS_PT.get(category, category)
+        before = previous_counts.get(category) or 0
+        if count == 0:
+            problems.append(f"{label}: nenhum produto encontrado")
+        elif before >= MIN_PREVIOUS_FOR_CHECK and count < before * MIN_FRACTION_OF_PREVIOUS:
+            problems.append(f"{label}: {count} produtos (eram {before} na coleta anterior)")
+    return problems
+
+
 def scrape_category(session, category, max_pages, delay, should_stop=None):
     slug = CATEGORY_SLUGS[category]
     print(f"\n== {CATEGORY_LABELS_PT[category]}  (/{slug}/) ==")
@@ -210,7 +253,7 @@ def scrape_category(session, category, max_pages, delay, should_stop=None):
 DEFAULT_OUTPUT = str(paths.products_path())
 
 
-def run_scrape(categories=None, max_pages=None, delay=0.6, output_path=None, should_stop=None):
+def run_scrape(categories=None, max_pages=None, delay=0.6, output_path=None, should_stop=None, allow_incomplete=False):
     """
     Nucleo do scraper, reutilizavel tanto pelo CLI (main(), abaixo) quanto pelo
     app (appcore/scrape_job.py, por tras do botao "Coletar dados agora").
@@ -220,6 +263,10 @@ def run_scrape(categories=None, max_pages=None, delay=0.6, output_path=None, sho
     devolve True a coleta e abortada com ScrapeCancelled e NADA e gravado -- um
     products.json com metade das categorias seria pior que o arquivo anterior,
     porque uma build precisa das seis.
+
+    Pelo mesmo motivo, uma coleta que termina com alguma categoria vazia (ou
+    muito menor que antes) levanta ScrapeIncomplete sem gravar nada, a menos
+    que `allow_incomplete` seja True (opcao --allow-incomplete do CLI).
     """
     categories = categories or list(CATEGORY_SLUGS.keys())
     max_pages = max_pages or HARD_PAGE_CAP
@@ -242,8 +289,22 @@ def run_scrape(categories=None, max_pages=None, delay=0.6, output_path=None, sho
         "products": all_products,
     }
 
+    problems = check_complete(counts_by_category, _previous_counts(output_path))
+    if problems and not allow_incomplete:
+        for problem in problems:
+            print(f"  [incompleta] {problem}")
+        raise ScrapeIncomplete(
+            "A coleta parece incompleta (" + "; ".join(problems) + "). "
+            "Nada foi gravado: os preços anteriores continuam valendo. "
+            "Tente de novo em alguns minutos; se repetir, o site pode ter mudado."
+        )
+
+    # grava num temporario e troca: um erro de disco no meio nao deixa um
+    # products.json cortado pela metade no lugar do anterior
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp_path = output_path.with_name(output_path.name + ".tmp")
+    tmp_path.write_text(json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp_path, output_path)
 
     print(f"\nOK: {len(all_products)} produtos salvos em {output_path}")
     return output
@@ -261,9 +322,24 @@ def main():
     parser.add_argument("--max-pages", type=int, default=HARD_PAGE_CAP, help="Paginas maximas por categoria")
     parser.add_argument("--delay", type=float, default=0.6, help="Segundos de espera entre paginas")
     parser.add_argument("--output", type=str, default=DEFAULT_OUTPUT, help="Caminho do JSON de saida")
+    parser.add_argument(
+        "--allow-incomplete",
+        action="store_true",
+        help="Grava mesmo com categoria vazia ou muito menor que na coleta anterior",
+    )
     args = parser.parse_args()
 
-    run_scrape(categories=args.categories, max_pages=args.max_pages, delay=args.delay, output_path=args.output)
+    try:
+        run_scrape(
+            categories=args.categories,
+            max_pages=args.max_pages,
+            delay=args.delay,
+            output_path=args.output,
+            allow_incomplete=args.allow_incomplete,
+        )
+    except ScrapeIncomplete as exc:
+        print(f"\n[erro] {exc}")
+        return 1
 
 
 if __name__ == "__main__":

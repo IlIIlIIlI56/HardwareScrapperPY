@@ -39,7 +39,7 @@
   ];
 
   const EFFICIENCY_OPTIONS = ["none", "80+ white", "80+ bronze", "80+ silver", "80+ gold", "80+ platinum", "80+ titanium"];
-  const INTERFACE_OPTIONS = ["hdd", "sata_ssd", "nvme", "nvme_gen4"];
+  const INTERFACE_OPTIONS = ["hdd", "sata_ssd", "nvme", "nvme_gen4", "nvme_gen5"];
 
   /**
    * Campos editaveis no formulario de revisao, por categoria.

@@ -217,3 +217,27 @@ impresso; o resto da interface fica quieto.
   cada coleta (últimas 12; a primeira coleta usa o products.json anterior como ponto de partida).
   `js/history.js` mostra "▼ 8%" / "▲ 5%" nas peças, no total das builds, nos destaques por
   categoria, na Database e na lista da página Build. "Apagar todos os dados" apaga o histórico.
+
+---
+
+## Fase 5 — Scraper e base de desempenho
+
+Achados da avaliação de 16/12/2026 (testes com nomes de anúncio reais contra `spec_extractor.py` e
+`data/benchmarks.json`).
+
+- [x] **5.1 Coleta não pode apagar dados bons** ✅ `check_complete` recusa gravar (mensagem na tela, dados antigos intactos); `--allow-incomplete` no CLI; gravação atômica. Problema era: se a 1ª página de uma categoria falha (rede ou
+  HTML mudado), a categoria vem vazia e o `products.json` é sobrescrito mesmo assim: todas as builds
+  somem até a próxima coleta. Recusar gravar com categoria vazia ou muito menor que na coleta
+  anterior; gravar o arquivo de forma atômica.
+- [x] **5.2 Chipsets AM5 recentes** ✅ regex e base (X870/X870E/B850 AM5 DDR5 6000; B840 5600; Z370/H370/B365). Problema era: X870, X870E, B850 e B840 não eram reconhecidos (nem regex nem
+  base): toda placa-mãe dessas ficava pendente. Faltavam também Z370, B365 e H370 na base.
+- [x] **5.3 Velocidade de RAM sem "MHz"** ✅ aceita "MT/s" e o número logo após "DDRx"; descarta valores fora de 600–12000. Problema era: "DDR5 6000", "DDR4-3200" e "6000MT/s" ficavam sem
+  velocidade (comum em DDR5).
+- [x] **5.4 Nomes de CPU** ✅ chaves `core 5 120f` e `ryzen 5 pro 4650g`. Problema era: "Core 5 120F" (linha Core sem "Ultra") e Ryzen "PRO" (4650G) não
+  geravam `model_key`.
+- [x] **5.5 RTX 3050 6GB** ✅ vira `rtx 3050 6gb` quando o anúncio diz 6GB, com entrada própria na base. Problema era: era contada como a de 8GB (~20% mais fraca na prática).
+- [x] **5.6 SSD Gen5** ✅ `nvme_gen5` (multiplicador 4,6), também na lista de interfaces da revisão. Problema era: não era diferenciado do Gen4.
+- [x] **5.7 Base: peças de entrada que faltavam** ✅ 25 entradas novas, calibradas pelas vizinhas da própria base. A base do usuário recebe as novas ao abrir o app, sem perder edições (`paths.merge_new_benchmarks`). Problema era: GPUs RX 6500 XT, RX 6400, RX 550, GTX 1630,
+  Arc A310, RTX 3050 6GB; CPUs Ryzen 5 5500X3D, 5600XT, 5500GT, 7400F, 9600, PRO 4650G, i5-14500,
+  i5-12600, Core 5 120/120F, Ultra 5 225, Ultra 9 285.
+

@@ -172,6 +172,10 @@ class ScrapeJob:
         except self._scraper.ScrapeCancelled:
             cancelled = True
             self._log("[cancelado] nada foi gravado — os dados anteriores continuam intactos.")
+        except getattr(self._scraper, "ScrapeIncomplete", ()) as exc:
+            # mensagem ja escrita para a pessoa: sem o nome da excecao na frente
+            error = str(exc)
+            self._log(f"[incompleta] {error}")
         except Exception as exc:  # rede, parsing, disco: tudo vira mensagem na UI
             error = f"{type(exc).__name__}: {exc}"
             self._log(f"[erro] {error}")
