@@ -51,7 +51,7 @@ ADAPTIVE_XML = """<?xml version="1.0" encoding="utf-8"?>
 """
 
 BACKGROUND_XML = """<?xml version="1.0" encoding="utf-8"?>
-<!-- Gerado por assets/make_android_icons.py: o --graphite de css/style.css -->
+<!-- Gerado por assets/make_android_icons.py: a cor grafite de css/style.css -->
 <resources>
     <color name="ic_launcher_background">#1C2230</color>
 </resources>
