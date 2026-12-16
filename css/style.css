@@ -1,105 +1,101 @@
 /* ==========================================================================
-   Design system — Builds de Custo-Beneficio
+   Design system — HardwareScrapper, identidade "orcamento de balcao"
    --------------------------------------------------------------------------
-   Base neutra em preto e branco (escala de cinza sem tinta quente/fria) com
-   um unico acento cromatico: verde-eco. A regra vale para toda a interface:
-   cor so aparece onde ela CARREGA SIGNIFICADO (o item TOP, a melhor build, um
-   estado de sucesso, o foco do teclado). Todo o resto e hierarquia de cinza +
-   espacamento + peso tipografico. Isso mantem a leitura confortavel numa
-   pagina que e, no fundo, uma tabela densa de numeros.
+   O app faz o que o vendedor de balcao faz: pega as pecas, soma e entrega um
+   orcamento. A interface copia esse objeto: papel branco sobre uma mesa
+   cinza-clara, grafite no lugar de tinta, numeros em letra condensada (como
+   os de etiqueta e de nota) e um unico amarelo-etiqueta.
+
+   Regra de cor: o amarelo marca o que e DESTAQUE (a melhor build, o que a
+   pessoa editou a mao, a etiqueta de preco). A acao principal e grafite. Verde
+   e vermelho so aparecem como estado (deu certo / deu errado / ficou pior).
+
+   Tipografia: Barlow (texto) e Barlow Semi Condensed (titulos e numeros),
+   empacotadas em fonts/ -- o app roda offline, e sem elas o Windows caia no
+   Segoe UI e o Android no Roboto, cada um com uma cara.
 
    Temas: claro e escuro. `data-theme` no <html> vence sempre (escolha
    explicita do usuario, ver js/theme.js); sem ele, segue o sistema via
-   prefers-color-scheme. Todos os tokens semanticos sao redefinidos nos dois
-   modos -- nenhuma cor e declarada apenas dentro de um bloco de tema.
+   prefers-color-scheme.
    ========================================================================== */
+
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/Barlow-400.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/Barlow-500.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/Barlow-600.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/BarlowSemiCondensed-500.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/BarlowSemiCondensed-600.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/BarlowSemiCondensed-700.woff2") format("woff2"); }
 
 :root {
   color-scheme: light;
 
-  /* -------- escala neutra (a espinha dorsal da interface) -------- */
-  --n-0:   #ffffff;
-  --n-25:  #fcfcfd;
-  --n-50:  #f7f8f8;
-  --n-100: #f0f1f2;
-  --n-150: #e7e8ea;
-  --n-200: #dcdee0;
-  --n-300: #c6c9cc;
-  --n-400: #a1a5aa;
-  --n-500: #767b81;
-  --n-600: #575c62;
-  --n-700: #3d4146;
-  --n-800: #26292d;
-  --n-900: #17191c;
-  --n-950: #0b0c0e;
+  /* -------- marca (iguais nos dois temas) -------- */
+  --graphite:   #1c2230;
+  --graphite-2: #2e3647;
+  --tag:        #f2c230; /* amarelo-etiqueta */
+  --tag-on:     #1c2230;
+  --header-bg:   #1c2230;
+  --header-text: #ffffff;
+  --header-muted:#aeb6c4;
+  --header-line: #343c4f;
 
-  /* -------- verde-eco: o unico acento -------- */
-  --eco-50:  #eaf7f0;
-  --eco-100: #d3efe1;
-  --eco-200: #a8dfc3;
-  --eco-300: #72c99f;
-  --eco-400: #41b37c;
-  --eco-500: #229960;
-  --eco-600: #17804e;
-  --eco-700: #12663e;
-  --eco-800: #0e5031;
-  --eco-900: #0a3c25;
+  /* -------- superficies: mesa + papel -------- */
+  --n-0: #ffffff;
+  --bg:          #e9edf1; /* a mesa */
+  --bg-panel:    #ffffff; /* o papel */
+  --bg-elevated: #f5f7f9;
+  --bg-sunken:   #eef1f4;
+  --bg-inset:    #eef1f4;
+  --bg-hover:    #f1f3f6;
+  --bg-overlay:  rgba(16, 20, 28, 0.5);
 
-  /* -------- superficies -------- */
-  --bg:          var(--n-50);
-  --bg-panel:    var(--n-0);
-  --bg-elevated: var(--n-50);
-  --bg-sunken:   var(--n-100);
-  --bg-inset:    var(--n-100);
-  --bg-hover:    var(--n-100);
-  --bg-overlay:  rgba(11, 12, 14, 0.45);
-  --bg-header:   rgba(255, 255, 255, 0.82);
-
-  /* -------- bordas -------- */
-  --border:        var(--n-200);
-  --border-soft:   var(--n-150);
-  --border-strong: var(--n-300);
+  /* -------- linhas -------- */
+  --border:        #d5dbe2;
+  --border-soft:   #e3e7ec;
+  --border-strong: #b9c1cc;
+  --dots:          #c4cbd5; /* linha pontilhada do orcamento */
 
   /* -------- texto -------- */
-  --text:        var(--n-900);
-  --text-soft:   var(--n-700);
-  --text-muted:  var(--n-500);
-  --text-faint:  var(--n-400);
-  --text-invert: var(--n-0);
+  --text:        #1c2230;
+  --text-soft:   #353e50;
+  /* muted e faint passam 4,5:1 sobre o papel e sobre a mesa */
+  --text-muted:  #566072;
+  --text-faint:  #5f6979;
+  --text-invert: #ffffff;
 
-  /* -------- acento -------- */
-  --accent:       var(--eco-600);
-  --accent-hover: var(--eco-700);
-  --accent-text:  var(--eco-700);
-  --accent-soft:  var(--eco-50);
-  --accent-line:  var(--eco-200);
+  /* -------- acao (grafite) e destaque (amarelo) -------- */
+  --accent:       var(--graphite);
+  --accent-hover: var(--graphite-2);
   --accent-on:    #ffffff;
+  --accent-text:  var(--graphite);
+  --accent-soft:  #fff6d6; /* marca-texto: editado, selecionado, aberto */
+  --accent-line:  #e9cf6e;
 
   /* -------- estados -------- */
-  --ok:      var(--eco-600);
-  --ok-soft: var(--eco-50);
-  --ok-line: var(--eco-200);
-  --warn:      #8a6314;
-  --warn-soft: #fdf5e3;
-  --warn-line: #efdcac;
-  --danger:      #a12f2f;
-  --danger-soft: #fbeeee;
-  --danger-line: #eec9c9;
+  --ok:      #1d7a4c;
+  --ok-soft: #e7f3ec;
+  --ok-line: #b9dcc7;
+  --warn:      #8a5a00;
+  --warn-soft: #fcefd9;
+  --warn-line: #eccf9c;
+  --danger:      #c8372d;
+  --danger-soft: #fcecea;
+  --danger-line: #f0c3be;
 
-  /* -------- forma e profundidade -------- */
-  --radius-lg: 14px;
-  --radius:    10px;
-  --radius-sm: 7px;
-  --radius-xs: 5px;
-  --shadow-xs: 0 1px 2px rgba(11, 12, 14, 0.05);
-  --shadow-sm: 0 1px 3px rgba(11, 12, 14, 0.07), 0 1px 2px rgba(11, 12, 14, 0.04);
-  --shadow-md: 0 4px 14px rgba(11, 12, 14, 0.08), 0 1px 3px rgba(11, 12, 14, 0.05);
-  --shadow-lg: 0 18px 44px rgba(11, 12, 14, 0.16), 0 2px 8px rgba(11, 12, 14, 0.08);
-  --ring: 0 0 0 3px var(--eco-200);
+  /* -------- forma e profundidade: papel, nao cartao de app -------- */
+  --radius-lg: 6px;
+  --radius:    5px;
+  --radius-sm: 4px;
+  --radius-xs: 3px;
+  --shadow-xs: 0 1px 0 rgba(28, 34, 48, 0.08);
+  --shadow-sm: 0 1px 0 rgba(28, 34, 48, 0.08), 0 2px 6px rgba(28, 34, 48, 0.06);
+  --shadow-md: 0 4px 14px rgba(28, 34, 48, 0.1), 0 1px 2px rgba(28, 34, 48, 0.06);
+  --shadow-lg: 0 18px 44px rgba(16, 20, 28, 0.2), 0 2px 8px rgba(16, 20, 28, 0.1);
+  --ring: 0 0 0 3px rgba(242, 194, 48, 0.55);
 
   /* -------- tipografia -------- */
-  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text",
-          "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font: "Barlow", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Barlow Semi Condensed", "Barlow", "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: "Cascadia Code", "JetBrains Mono", "SF Mono", Consolas,
                "Liberation Mono", monospace;
 
@@ -111,47 +107,50 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --bg:          var(--n-950);
-    --bg-panel:    #121417;
-    --bg-elevated: #191c20;
-    --bg-sunken:   #0f1113;
-    --bg-inset:    #1c1f24;
-    --bg-hover:    #1e2126;
+    --header-bg:   #0b0f16;
+    --header-line: #232a38;
+
+    --bg:          #10141c;
+    --bg-panel:    #1a202c;
+    --bg-elevated: #202736;
+    --bg-sunken:   #0c1017;
+    --bg-inset:    #222938;
+    --bg-hover:    #252d3d;
     --bg-overlay:  rgba(0, 0, 0, 0.66);
-    --bg-header:   rgba(18, 20, 23, 0.82);
 
-    --border:        #2b2f35;
-    --border-soft:   #23262b;
-    --border-strong: #3b4046;
+    --border:        #313a4b;
+    --border-soft:   #272f3e;
+    --border-strong: #434d61;
+    --dots:          #465064;
 
-    --text:        #eceef0;
-    --text-soft:   #c3c7cc;
-    --text-muted:  #8f959c;
-    --text-faint:  #6b7178;
-    --text-invert: var(--n-950);
+    --text:        #e8ecf2;
+    --text-soft:   #c5ccd8;
+    --text-muted:  #9aa4b4;
+    --text-faint:  #8c96a6;
+    --text-invert: #10141c;
 
-    --accent:       var(--eco-400);
-    --accent-hover: var(--eco-300);
-    --accent-text:  var(--eco-300);
-    --accent-soft:  rgba(65, 179, 124, 0.13);
-    --accent-line:  rgba(65, 179, 124, 0.34);
-    --accent-on:    #07130d;
+    /* no escuro a acao vira papel claro; o grafite sumiria no fundo */
+    --accent:       #e8ecf2;
+    --accent-hover: #ffffff;
+    --accent-on:    #10141c;
+    --accent-text:  #f2c230;
+    --accent-soft:  rgba(242, 194, 48, 0.12);
+    --accent-line:  rgba(242, 194, 48, 0.38);
 
-    --ok:      var(--eco-300);
-    --ok-soft: rgba(65, 179, 124, 0.13);
-    --ok-line: rgba(65, 179, 124, 0.32);
-    --warn:      #e0b155;
-    --warn-soft: rgba(224, 177, 85, 0.12);
-    --warn-line: rgba(224, 177, 85, 0.3);
-    --danger:      #f08a8a;
-    --danger-soft: rgba(240, 138, 138, 0.12);
-    --danger-line: rgba(240, 138, 138, 0.3);
+    --ok:      #6fcf97;
+    --ok-soft: rgba(111, 207, 151, 0.12);
+    --ok-line: rgba(111, 207, 151, 0.32);
+    --warn:      #e8b65a;
+    --warn-soft: rgba(232, 182, 90, 0.12);
+    --warn-line: rgba(232, 182, 90, 0.3);
+    --danger:      #f08a80;
+    --danger-soft: rgba(240, 138, 128, 0.12);
+    --danger-line: rgba(240, 138, 128, 0.32);
 
-    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-xs: 0 1px 0 rgba(0, 0, 0, 0.35);
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
     --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
     --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.62);
-    --ring: 0 0 0 3px rgba(65, 179, 124, 0.35);
   }
 }
 
@@ -159,47 +158,50 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg:          var(--n-950);
-  --bg-panel:    #121417;
-  --bg-elevated: #191c20;
-  --bg-sunken:   #0f1113;
-  --bg-inset:    #1c1f24;
-  --bg-hover:    #1e2126;
+  --header-bg:   #0b0f16;
+  --header-line: #232a38;
+
+  --bg:          #10141c;
+  --bg-panel:    #1a202c;
+  --bg-elevated: #202736;
+  --bg-sunken:   #0c1017;
+  --bg-inset:    #222938;
+  --bg-hover:    #252d3d;
   --bg-overlay:  rgba(0, 0, 0, 0.66);
-  --bg-header:   rgba(18, 20, 23, 0.82);
 
-  --border:        #2b2f35;
-  --border-soft:   #23262b;
-  --border-strong: #3b4046;
+  --border:        #313a4b;
+  --border-soft:   #272f3e;
+  --border-strong: #434d61;
+  --dots:          #465064;
 
-  --text:        #eceef0;
-  --text-soft:   #c3c7cc;
-  --text-muted:  #8f959c;
-  --text-faint:  #6b7178;
-  --text-invert: var(--n-950);
+  --text:        #e8ecf2;
+  --text-soft:   #c5ccd8;
+  --text-muted:  #9aa4b4;
+  --text-faint:  #8c96a6;
+  --text-invert: #10141c;
 
-  --accent:       var(--eco-400);
-  --accent-hover: var(--eco-300);
-  --accent-text:  var(--eco-300);
-  --accent-soft:  rgba(65, 179, 124, 0.13);
-  --accent-line:  rgba(65, 179, 124, 0.34);
-  --accent-on:    #07130d;
+  /* no escuro a acao vira papel claro; o grafite sumiria no fundo */
+  --accent:       #e8ecf2;
+  --accent-hover: #ffffff;
+  --accent-on:    #10141c;
+  --accent-text:  #f2c230;
+  --accent-soft:  rgba(242, 194, 48, 0.12);
+  --accent-line:  rgba(242, 194, 48, 0.38);
 
-  --ok:      var(--eco-300);
-  --ok-soft: rgba(65, 179, 124, 0.13);
-  --ok-line: rgba(65, 179, 124, 0.32);
-  --warn:      #e0b155;
-  --warn-soft: rgba(224, 177, 85, 0.12);
-  --warn-line: rgba(224, 177, 85, 0.3);
-  --danger:      #f08a8a;
-  --danger-soft: rgba(240, 138, 138, 0.12);
-  --danger-line: rgba(240, 138, 138, 0.3);
+  --ok:      #6fcf97;
+  --ok-soft: rgba(111, 207, 151, 0.12);
+  --ok-line: rgba(111, 207, 151, 0.32);
+  --warn:      #e8b65a;
+  --warn-soft: rgba(232, 182, 90, 0.12);
+  --warn-line: rgba(232, 182, 90, 0.3);
+  --danger:      #f08a80;
+  --danger-soft: rgba(240, 138, 128, 0.12);
+  --danger-line: rgba(240, 138, 128, 0.32);
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-xs: 0 1px 0 rgba(0, 0, 0, 0.35);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
   --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.62);
-  --ring: 0 0 0 3px rgba(65, 179, 124, 0.35);
 }
 
 /* ============================================================ base ====== */
@@ -231,15 +233,27 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: 16px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 h1, h2, h3, h4 {
-  letter-spacing: -0.014em;
+  font-family: var(--font-display);
+  letter-spacing: 0;
   color: var(--text);
+}
+
+/* numeros de preco e de pontuacao em letra condensada, como em etiqueta */
+.metric-value,
+.part-price-usd,
+.total-usd,
+.build-rank,
+.receipt-total-usd,
+.receipt-stat b,
+.chip-count {
+  font-family: var(--font-display);
 }
 
 a {
@@ -304,16 +318,15 @@ code, kbd, samp, pre {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: var(--bg-header);
-  backdrop-filter: saturate(180%) blur(12px);
-  -webkit-backdrop-filter: saturate(180%) blur(12px);
-  border-bottom: 1px solid var(--border-soft);
+  background: var(--header-bg);
+  color: var(--header-text);
+  border-bottom: 1px solid var(--header-line);
 }
 
 .header-inner {
   max-width: var(--max-w);
   margin: 0 auto;
-  padding: 14px 22px;
+  padding: 12px 22px 0;
 }
 
 .brand-row {
@@ -321,80 +334,88 @@ code, kbd, samp, pre {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 12px 20px;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand:hover {
+  color: inherit;
+}
+
+/* o proprio icone do app, que ja traz o quadrado grafite; o contorno separa
+   o quadrado da faixa, que tem a mesma cor */
+.brand-mark {
+  display: block;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border-radius: 9px;
-  background: var(--accent);
-  color: var(--accent-on);
-  box-shadow: var(--shadow-xs);
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.005em;
 }
 
-.brand-mark svg {
-  width: 19px;
-  height: 19px;
-}
-
-.brand-text h1 {
-  margin: 0;
-  font-size: 1.02rem;
-  font-weight: 650;
-  line-height: 1.25;
-}
-
-.brand-text .brand-sub {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  letter-spacing: 0.02em;
+.brand-sub {
+  font-size: 0.8rem;
+  color: var(--header-muted);
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 18px;
 }
 
+/* abas de texto com sublinhado amarelo, como as divisorias de um fichario */
 .site-nav {
   display: flex;
-  gap: 2px;
-  background: var(--bg-sunken);
-  border: 1px solid var(--border-soft);
-  border-radius: 999px;
-  padding: 3px;
+  gap: 4px;
 }
 
 .site-nav a {
   display: inline-block;
-  padding: 6px 15px;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  font-weight: 550;
+  padding: 6px 8px 5px;
+  border-bottom: 3px solid transparent;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
   text-decoration: none;
-  color: var(--text-muted);
-  transition: color 0.14s ease, background 0.14s ease;
+  color: var(--header-muted);
+  transition: color 0.14s ease, border-color 0.14s ease;
 }
 
 .site-nav a:hover {
-  color: var(--text);
+  color: var(--header-text);
+  border-bottom-color: rgba(255, 255, 255, 0.25);
 }
 
 .site-nav a.active {
-  background: var(--bg-panel);
-  color: var(--text);
-  box-shadow: var(--shadow-xs);
+  color: var(--header-text);
+  border-bottom-color: var(--tag);
+}
+
+.site-header :focus-visible {
+  outline-color: var(--tag);
 }
 
 .theme-toggle {
@@ -403,17 +424,17 @@ code, kbd, samp, pre {
   width: 34px;
   height: 34px;
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--bg-panel);
-  color: var(--text-soft);
+  border: 1px solid var(--header-line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--header-muted);
   cursor: pointer;
   transition: border-color 0.14s ease, color 0.14s ease;
 }
 
 .theme-toggle:hover {
-  border-color: var(--border-strong);
-  color: var(--text);
+  border-color: var(--header-muted);
+  color: var(--header-text);
 }
 
 .theme-toggle svg {
@@ -430,30 +451,33 @@ code, kbd, samp, pre {
   :root:not([data-theme="light"]) .theme-toggle .icon-moon { display: none; }
 }
 
-/*
- * Botao de reset de fabrica, ao lado do de tema -- reaproveita o formato
- * redondo do .theme-toggle, so com a cor de destaque avisando (no hover) que
- * a acao e destrutiva. So aparece dentro do aplicativo (js/app-chrome.js tira
- * o `hidden`): apagar dados/*.json exige o backend Python, que uma pagina
- * aberta fora do app nao tem.
- */
-.reset-all-btn:hover {
-  border-color: var(--danger);
-  color: var(--danger);
-}
-
-.subtitle {
-  color: var(--text-muted);
-  margin: 10px 0 0;
-  max-width: 78ch;
-  font-size: 0.875rem;
+/* data dos precos: rodape da faixa, separado por uma linha fina */
+.data-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 10px;
+  padding: 7px 0 8px;
+  border-top: 1px solid var(--header-line);
 }
 
 .data-meta {
-  color: var(--text-faint);
-  font-size: 0.76rem;
-  margin: 6px 0 0;
+  color: var(--header-muted);
+  font-size: 0.84rem;
+  margin: 0;
   font-variant-numeric: tabular-nums;
+}
+
+.site-header .btn {
+  background: transparent;
+  color: var(--header-text);
+  border-color: var(--header-line);
+}
+
+.site-header .btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--header-muted);
 }
 
 /* ========================================================== layout ====== */
@@ -464,11 +488,12 @@ code, kbd, samp, pre {
   padding: 26px 22px 80px;
 }
 
+/* folha de papel sobre a mesa: sem contorno, so a sombra de um papel */
 .panel {
   background: var(--bg-panel);
-  border: 1px solid var(--border-soft);
+  border: 0;
   border-radius: var(--radius-lg);
-  padding: 20px 22px;
+  padding: 22px 24px;
   margin-bottom: 18px;
   box-shadow: var(--shadow-xs);
 }
@@ -483,14 +508,15 @@ code, kbd, samp, pre {
 
 .panel h2 {
   margin: 0 0 2px;
-  font-size: 0.94rem;
-  font-weight: 640;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .panel h3 {
   margin: 0 0 8px;
-  font-size: 0.84rem;
-  font-weight: 620;
+  font-size: 1.08rem;
+  font-weight: 600;
 }
 
 .panel-hint {
@@ -505,10 +531,8 @@ code, kbd, samp, pre {
 }
 
 .eyebrow {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 660;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text-faint);
 }
 
@@ -644,10 +668,10 @@ code, kbd, samp, pre {
   background: var(--bg-panel);
   color: var(--text-muted);
   font-size: 0.79rem;
-  font-weight: 520;
+  font-weight: 500;
   font-family: inherit;
   padding: 5px 13px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   cursor: pointer;
   transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
 }
@@ -658,21 +682,21 @@ code, kbd, samp, pre {
 }
 
 .chip-btn.active {
-  background: var(--accent-soft);
-  border-color: var(--accent-line);
-  color: var(--accent-text);
-  font-weight: 620;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-on);
+  font-weight: 600;
 }
 
 .chip-count {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 
 .chip-btn.active .chip-count {
-  color: var(--accent-text);
-  opacity: 0.75;
+  color: var(--accent-on);
+  opacity: 0.8;
 }
 
 .search-wrap {
@@ -686,6 +710,10 @@ code, kbd, samp, pre {
 .search-wrap svg {
   position: absolute;
   left: 11px;
+  /* centralizado explicito: na Build o icone vem dentro de um <span>, e a
+     posicao "natural" dele caia na linha de base do texto, abaixo do meio */
+  top: 50%;
+  transform: translateY(-50%);
   width: 15px;
   height: 15px;
   color: var(--text-faint);
@@ -718,8 +746,6 @@ code, kbd, samp, pre {
   display: block;
   font-size: 0.7rem;
   font-weight: 600;
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
   color: var(--text-muted);
   margin-bottom: 5px;
 }
@@ -744,7 +770,7 @@ code, kbd, samp, pre {
 }
 
 .field-hint {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-faint);
   margin-top: 4px;
 }
@@ -834,7 +860,7 @@ code, kbd, samp, pre {
   background: var(--bg-inset);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
-  font-size: 0.745rem;
+  font-size: 0.75rem;
   line-height: 1.6;
   color: var(--text-muted);
   max-height: 190px;
@@ -888,7 +914,7 @@ code, kbd, samp, pre {
   margin-top: 8px;
   flex-shrink: 0;
   border-radius: 999px;
-  background: var(--n-400);
+  background: var(--border-strong);
 }
 
 .status-ok::before    { background: var(--ok); }
@@ -903,8 +929,26 @@ code, kbd, samp, pre {
 
 .top-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  /* 3x2 fixo: com auto-fit, 6 itens em 5 colunas deixavam o ultimo sozinho */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+}
+
+/* "Como as builds sao calculadas": recolhido por padrao */
+.how-it-works > summary {
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  list-style-position: inside;
+}
+
+.how-it-works > summary::marker {
+  color: var(--text-muted);
+}
+
+.how-it-works[open] > summary {
+  margin-bottom: 4px;
 }
 
 .top-chip {
@@ -932,17 +976,15 @@ a.top-chip:hover {
 }
 
 .top-chip-label {
-  font-size: 0.66rem;
-  text-transform: uppercase;
-  letter-spacing: 0.075em;
-  color: var(--accent-text);
-  font-weight: 680;
-  margin-bottom: 4px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 560;
+  margin-bottom: 2px;
 }
 
 .top-chip-name {
   font-size: 0.815rem;
-  font-weight: 520;
+  font-weight: 500;
   line-height: 1.35;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -999,93 +1041,327 @@ a.top-chip:hover {
   gap: 18px;
 }
 
-.builds-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 14px;
-}
 
 .build-card {
   position: relative;
   display: flex;
   flex-direction: column;
   background: var(--bg-panel);
-  border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg);
   padding: 16px 18px 14px;
-  transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
-.build-card:hover {
-  border-color: var(--border);
-  box-shadow: var(--shadow-sm);
+/* secao cujo conteudo ja sao folhas (os orcamentos): fica direto na mesa,
+   senao o orcamento vira papel sobre papel e o picotado some */
+.panel--desk {
+  background: none;
+  box-shadow: none;
+  padding-left: 0;
+  padding-right: 0;
 }
 
-.build-card--best {
-  border-color: var(--accent-line);
-  box-shadow: var(--shadow-sm);
-  background:
-    linear-gradient(180deg, var(--accent-soft) 0%, transparent 140px),
-    var(--bg-panel);
+.panel--desk > h2 {
+  font-size: 1.6rem;
 }
 
-.build-card--best::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
-  background: var(--accent);
+/* ---- filtro por orcamento (acima das builds) ---- */
+.budget-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 18px;
 }
 
-.best-badge {
+.budget-label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.budget-custom {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  align-self: flex-start;
-  background: var(--accent);
-  color: var(--accent-on);
-  font-weight: 660;
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 4px 11px;
-  border-radius: 999px;
-  margin-bottom: 12px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
 }
 
-.best-badge svg {
-  width: 12px;
-  height: 12px;
+.budget-input {
+  width: 6.5rem;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.build-header {
+.budget-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+
+.budget-range {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+/* ---- melhor build: o orcamento de balcao ---- */
+.receipt {
+  padding: 30px 34px 26px;
+  border-radius: 0;
+  box-shadow: 0 1px 0 var(--border);
+  /* borda de cima picotada, de bloco de nota destacado */
+  -webkit-mask: radial-gradient(circle 6px at 50% 0, transparent 98%, #000) 0 0 / 18px 100% repeat-x;
+  mask: radial-gradient(circle 6px at 50% 0, transparent 98%, #000) 0 0 / 18px 100% repeat-x;
+}
+
+/* etiqueta de preco amarela, com o furo do barbante */
+.price-tag {
+  position: absolute;
+  top: 24px;
+  right: 30px;
+  background: var(--tag);
+  color: var(--tag-on);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.2;
+  padding: 6px 14px 6px 27px;
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
+}
+
+.price-tag::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--bg-panel);
+}
+
+.receipt-kicker {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  padding-right: 13rem; /* nao passa por baixo da etiqueta */
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt .receipt-title {
+  margin: 2px 0 0;
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.receipt .build-subtitle {
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
+
+.receipt .parts-list {
+  margin: 20px 0 0;
+}
+
+.receipt-total {
   display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  margin-bottom: 13px;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 3px double var(--text);
 }
 
-.build-rank {
-  display: grid;
-  place-items: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 7px;
-  flex-shrink: 0;
-  border-radius: var(--radius-xs);
-  background: var(--bg-inset);
-  border: 1px solid var(--border-soft);
+.receipt-total-label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.15rem;
+}
+
+.receipt-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.receipt-stat b {
+  color: var(--text);
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-total-right {
+  text-align: right;
+  margin-left: auto;
+}
+
+.receipt-total-usd {
+  font-size: 2.9rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-total-brl {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.build-compare {
+  margin: 16px 0 0;
+  padding: 8px 12px;
+  background: var(--accent-soft);
+  border-left: 4px solid var(--tag);
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.metric-extra {
   font-size: 0.75rem;
-  font-weight: 680;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
-.build-card--best .build-rank {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-on);
+/* ---- outros orcamentos: linhas comparaveis que abrem para mostrar as pecas ---- */
+.alt-builds-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 30px 0 10px;
+}
+
+.panel .alt-builds-head h3 {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.alt-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.alt-builds {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.alt-build {
+  border-left: 4px solid var(--dots);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-xs);
+}
+
+.alt-build[open] {
+  border-left-color: var(--text);
+}
+
+.alt-build-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto 12px;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 12px 18px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.alt-build-summary::-webkit-details-marker {
+  display: none;
+}
+
+/* seta: indica que a linha abre, e gira quando esta aberta */
+.alt-build-summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 1.6px solid var(--text-muted);
+  border-bottom: 1.6px solid var(--text-muted);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.alt-build[open] > .alt-build-summary::after {
+  transform: rotate(45deg);
+}
+
+.alt-build-summary:hover {
+  background: var(--bg-hover);
+}
+
+.alt-build-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.alt-build-head .build-title {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 600;
+}
+
+.alt-build-nums {
+  display: grid;
+  grid-template-columns: repeat(4, 7.5rem);
+  gap: 12px;
+}
+
+.alt-build-nums .metric {
+  background: none;
+  padding: 0;
+}
+
+.alt-build-nums .metric-value {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.metric--worse .metric-value {
+  color: var(--danger);
+}
+
+.alt-build-body {
+  padding: 0 18px 16px;
+}
+
+.alt-build-body .parts-list {
+  margin-bottom: 0;
+  border-top: 1px dashed var(--dots);
+}
+
+.build-rank {
+  min-width: 2.2rem;
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .build-title-wrap {
@@ -1095,25 +1371,14 @@ a.top-chip:hover {
 .build-title {
   margin: 0;
   font-size: 0.94rem;
-  font-weight: 620;
-  line-height: 1.35;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .build-subtitle {
   color: var(--text-muted);
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   margin-top: 2px;
-}
-
-.build-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--border-soft);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  margin-bottom: 13px;
 }
 
 .metric {
@@ -1122,48 +1387,62 @@ a.top-chip:hover {
 }
 
 .metric-label {
-  font-size: 0.64rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-faint);
-  font-weight: 620;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 500;
 }
 
 .metric-value {
-  font-size: 0.94rem;
-  font-weight: 650;
+  font-size: 1rem;
+  font-weight: 600;
   margin-top: 1px;
+  white-space: nowrap; /* "US$ 1.068,00" nao quebra no meio */
 }
 
 .metric-value.accent {
   color: var(--accent-text);
 }
 
+/* ---- linhas de peca (orcamento) ---- */
 .parts-list {
   display: flex;
   flex-direction: column;
-  gap: 5px;
   margin-bottom: 13px;
 }
 
 .part-row {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-sm);
-  padding: 7px 11px;
+  gap: 4px 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border-soft);
   text-decoration: none;
   color: inherit;
-  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.part-row:last-child {
+  border-bottom: 0;
 }
 
 .part-row:hover {
-  border-color: var(--accent-line);
-  background: var(--bg-panel);
   color: inherit;
+}
+
+.part-row:hover .part-name {
+  text-decoration: underline;
+  text-decoration-color: var(--tag);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.part-category {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
 }
 
 .part-left {
@@ -1175,48 +1454,48 @@ a.top-chip:hover {
 
 .part-info {
   min-width: 0;
+  flex: 0 1 auto;
 }
 
-.part-category {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.64rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-faint);
-  font-weight: 660;
+/* pontilhado entre o nome e o preco */
+.part-leader {
+  flex: 1 1 20px;
+  min-width: 20px;
+  align-self: center;
+  border-bottom: 2px dotted var(--dots);
 }
 
 .part-name {
-  font-size: 0.845rem;
-  line-height: 1.35;
-  white-space: nowrap;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  /* ate duas linhas: uma linha so cortava quase todo nome de peca no
+     celular e nas colunas estreitas das builds alternativas */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 42ch;
+  overflow-wrap: anywhere;
 }
 
 .part-specs {
-  font-size: 0.71rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
   margin-top: 1px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 42ch;
   font-variant-numeric: tabular-nums;
 }
 
 .part-manual-tag {
   display: inline-block;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   color: var(--accent-text);
   background: var(--accent-soft);
   border: 1px solid var(--accent-line);
-  border-radius: 999px;
+  border-radius: var(--radius-xs);
   padding: 0 6px;
-  letter-spacing: 0.03em;
 }
 
 .part-right {
@@ -1225,50 +1504,35 @@ a.top-chip:hover {
 }
 
 .part-price-usd {
-  font-weight: 620;
-  font-size: 0.855rem;
+  font-weight: 600;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .part-price-brl {
-  color: var(--text-faint);
-  font-size: 0.72rem;
-}
-
-.build-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  border-top: 1px solid var(--border-soft);
-  padding-top: 11px;
-  margin-top: auto;
-  font-size: 0.82rem;
-}
-
-.build-totals {
-  display: flex;
-  gap: 9px;
-  align-items: baseline;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 .total-usd {
   font-weight: 700;
-  font-size: 0.98rem;
+  font-size: 1.15rem;
 }
 
 .total-brl {
   color: var(--text-muted);
-  font-size: 0.77rem;
+  font-size: 0.8rem;
 }
 
 .psu-note {
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
 }
 
 .build-notes {
-  margin-top: 10px;
+  margin-top: 12px;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -1279,7 +1543,7 @@ a.top-chip:hover {
   gap: 7px;
   align-items: flex-start;
   color: var(--warn);
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   background: var(--warn-soft);
   border: 1px solid var(--warn-line);
   border-radius: var(--radius-xs);
@@ -1290,7 +1554,227 @@ a.top-chip:hover {
   width: 13px;
   height: 13px;
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 3px;
+}
+
+/* selo de variacao desde a coleta anterior (js/history.js) */
+.price-change {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  font-family: var(--font);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: 0.15em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-change--down {
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+
+.price-change--up {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.receipt-total-change {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.receipt-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+/* ---- comparar builds ---- */
+.compare-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 35;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 12px 10px 16px;
+  background: var(--header-bg);
+  color: var(--header-text);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.9rem;
+}
+
+.compare-bar .btn {
+  background: transparent;
+  color: var(--header-text);
+  border-color: var(--header-line);
+}
+
+.compare-bar .btn-primary {
+  background: var(--tag);
+  border-color: var(--tag);
+  color: var(--tag-on);
+}
+
+.compare-bar .btn-primary:hover:not(:disabled) {
+  background: #ffd24d;
+  border-color: #ffd24d;
+  color: var(--tag-on);
+}
+
+.modal.modal--wide {
+  width: min(980px, 100%);
+}
+
+.cmp-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.cmp-row {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr) minmax(0, 1fr) 8.5rem;
+  gap: 4px 16px;
+  align-items: start;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 0.9rem;
+}
+
+.cmp-row--head {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  border-bottom: 2px solid var(--text);
+}
+
+.cmp-row--same .cmp-col {
+  color: var(--text-muted);
+}
+
+.cmp-row--first-sum {
+  border-top: 3px double var(--text);
+}
+
+.cmp-row--sum {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  border-bottom: 0;
+  padding: 6px 0;
+}
+
+.cmp-cat {
+  color: var(--text-muted);
+}
+
+.cmp-row--sum .cmp-cat {
+  color: var(--text);
+}
+
+.cmp-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cmp-name {
+  overflow-wrap: anywhere;
+}
+
+.cmp-price {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-diff {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-same {
+  color: var(--text-muted);
+}
+
+.cmp-d.is-better { color: var(--ok); }
+.cmp-d.is-worse  { color: var(--danger); }
+
+.cmp-num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .cmp-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .cmp-cat,
+  .cmp-diff {
+    grid-column: 1 / -1;
+  }
+
+  .cmp-diff {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    text-align: left;
+  }
+
+  .cmp-row--head .cmp-cat,
+  .cmp-row--head .cmp-diff {
+    display: none;
+  }
+}
+
+/* celular: a categoria sobe para cima do nome, e o orcamento perde margem */
+@media (max-width: 640px) {
+  .receipt {
+    padding: 24px 16px 18px;
+  }
+
+  .price-tag {
+    position: static;
+    align-self: flex-start;
+    margin-bottom: 10px;
+  }
+
+  .receipt-kicker {
+    padding-right: 0;
+  }
+
+  .receipt .receipt-title {
+    font-size: 1.55rem;
+  }
+
+  .part-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .part-category {
+    grid-column: 1 / -1;
+    font-size: 0.8rem;
+  }
+
+  .part-leader {
+    display: none;
+  }
+
+  .receipt-total-usd {
+    font-size: 2.3rem;
+  }
 }
 
 /* ==================================================== montagem manual ==== */
@@ -1326,8 +1810,10 @@ a.top-chip:hover {
 }
 
 .pcb-steps {
-  display: flex;
-  flex-wrap: wrap;
+  /* 3x2, como os destaques da Analise: com flex-wrap a sexta etapa ficava
+     sozinha numa segunda linha */
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin: 14px 0;
 }
@@ -1338,7 +1824,7 @@ a.top-chip:hover {
   gap: 8px;
   border: 1px solid var(--border);
   background: var(--bg-panel);
-  border-radius: 999px;
+  border-radius: var(--radius);
   padding: 6px 14px 6px 8px;
   cursor: pointer;
   font-family: inherit;
@@ -1368,7 +1854,7 @@ a.top-chip:hover {
   border-radius: 50%;
   background: var(--bg-inset);
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -1391,10 +1877,15 @@ a.top-chip:hover {
 }
 
 .pcb-step-label {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-faint);
+  font-size: 0.8rem;
+  font-weight: 560;
+  color: var(--text);
+}
+
+.pcb-step--done .pcb-step-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .pcb-step-value {
@@ -1404,14 +1895,9 @@ a.top-chip:hover {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 22ch;
+  max-width: 100%;
 }
 
-.pcb-step-value--empty {
-  color: var(--text-faint);
-  font-weight: 500;
-  font-style: italic;
-}
 
 .pcb-picker {
   border-top: 1px solid var(--border-soft);
@@ -1423,8 +1909,6 @@ a.top-chip:hover {
   flex-direction: column;
   gap: 7px;
   margin-top: 12px;
-  max-height: 560px;
-  overflow-y: auto;
 }
 
 .pcb-picker-item {
@@ -1435,6 +1919,107 @@ a.top-chip:hover {
   border: 1px solid var(--border-soft);
   border-radius: var(--radius);
   padding: 10px 12px;
+}
+
+.pcb-picker-item:hover {
+  border-color: var(--border);
+  background: var(--bg-elevated);
+}
+
+/* peca que ja esta na build: o verde marca a escolha, nao a acao */
+.btn-chosen {
+  color: var(--accent-text);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+/* ---- Build: duas colunas, build atual fixa a direita ---- */
+.pcb-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 0 18px;
+  align-items: start;
+}
+
+.pcb-aside {
+  /* a coluna ocupa a altura toda da linha: e o espaco por onde o painel
+     "gruda" enquanto a pagina rola (com a altura do proprio painel, o
+     sticky nao tinha para onde ir) */
+  align-self: stretch;
+}
+
+.pcb-aside .panel {
+  position: sticky;
+  top: calc(var(--header-h, 96px) + 14px);
+  max-height: calc(100vh - var(--header-h, 96px) - 28px);
+  overflow-y: auto;
+}
+
+/* na coluna estreita, os botoes Trocar/Remover descem para baixo do nome */
+.pcb-aside .pcb-current-row {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.pcb-aside .pcb-current-row .part-info {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.pcb-aside .pcb-current-row > .pcb-current-actions {
+  flex-basis: 100%;
+  padding-left: 46px;
+  gap: 4px;
+}
+
+.pcb-aside .pcb-current-row > .pcb-current-actions .btn {
+  padding: 2px 8px;
+}
+
+.pcb-progress {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.pcb-mobile-bar {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .pcb-layout { grid-template-columns: minmax(0, 1fr); }
+  .pcb-aside .panel { position: static; max-height: none; overflow: visible; }
+
+  .pcb-mobile-bar:not([hidden]) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: var(--bg-panel);
+    backdrop-filter: saturate(180%) blur(12px);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+    border-top: 1px solid var(--border-soft);
+  }
+
+  .pcb-mobile-bar-info {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pcb-mobile-bar-info span {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  /* espaco para a barra nao cobrir o fim da pagina */
+  body[data-page="build"] .site-footer { padding-bottom: 84px; }
 }
 
 .pcb-picker-item-main {
@@ -1473,28 +2058,53 @@ a.top-chip:hover {
 .pcb-current-list {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 0;
   margin-bottom: 14px;
+}
+
+/* a build atual e o orcamento que a pessoa esta montando: mesma folha
+   picotada e mesmas linhas da melhor build da Analise */
+#pcb-current-panel {
+  border-radius: 0;
+  padding-top: 28px;
+  -webkit-mask: radial-gradient(circle 6px at 50% 0, transparent 98%, #000) 0 0 / 18px 100% repeat-x;
+  mask: radial-gradient(circle 6px at 50% 0, transparent 98%, #000) 0 0 / 18px 100% repeat-x;
 }
 
 .pcb-current-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-sm);
-  padding: 8px 11px;
+  background: none;
+  border: 0;
+  border-bottom: 2px dotted var(--dots);
+  border-radius: 0;
+  padding: 9px 0;
 }
 
 .pcb-current-row--empty {
-  color: var(--text-faint);
-  font-style: italic;
+  justify-content: space-between;
+  width: 100%;
+  font-family: inherit;
   font-size: 0.83rem;
+  color: var(--text-muted);
+  background: none;
+  border-bottom-style: dotted;
+  cursor: pointer;
+  text-align: left;
+}
+
+.pcb-current-row--empty:hover {
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+.pcb-empty-action {
+  color: var(--accent-text);
+  font-weight: 560;
 }
 
 .pcb-current-row .part-name {
-  display: block;
   color: var(--text);
   text-decoration: none;
 }
@@ -1520,8 +2130,16 @@ a.top-chip:hover {
 .pcb-current-totals {
   display: flex;
   align-items: baseline;
-  gap: 9px;
-  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 14px;
+  padding-top: 12px;
+  border-top: 3px double var(--text);
+}
+
+.pcb-current-totals .total-usd {
+  font-size: 1.9rem;
+  line-height: 1.1;
 }
 
 .pcb-saved-list {
@@ -1594,8 +2212,8 @@ a.top-chip:hover {
   100% { background-position: -100% 0; }
 }
 
-.methodology ul {
-  margin: 0;
+ul.methodology {
+  margin: 12px 0 18px;
   padding-left: 17px;
   color: var(--text-muted);
   font-size: 0.855rem;
@@ -1797,7 +2415,7 @@ a.top-chip:hover {
 
 .catalog-item-price .price-brl {
   color: var(--text-faint);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
 }
 
 .catalog-actions {
@@ -1812,9 +2430,7 @@ a.top-chip:hover {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.655rem;
-  text-transform: uppercase;
-  letter-spacing: 0.055em;
+  font-size: 0.75rem;
   font-weight: 680;
   padding: 2.5px 8px;
   border-radius: 999px;
@@ -1829,9 +2445,7 @@ a.top-chip:hover {
 .cat-badge {
   display: inline-flex;
   align-items: center;
-  font-size: 0.655rem;
-  text-transform: uppercase;
-  letter-spacing: 0.055em;
+  font-size: 0.75rem;
   font-weight: 620;
   padding: 2.5px 8px;
   border-radius: 999px;
@@ -1843,12 +2457,19 @@ a.top-chip:hover {
 .spec-tags {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
   margin-top: 7px;
 }
 
+.spec-tags-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
 .spec-tag {
-  font-size: 0.715rem;
+  font-size: 0.75rem;
   background: var(--bg-inset);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-xs);
@@ -2051,9 +2672,7 @@ a.top-chip:hover {
 
 .bench-table th {
   text-align: left;
-  font-size: 0.66rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.75rem;
   font-weight: 660;
   color: var(--text-faint);
   padding: 9px 12px;
@@ -2116,9 +2735,7 @@ a.top-chip:hover {
 .origin-tag {
   display: inline-flex;
   align-items: center;
-  font-size: 0.635rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.75rem;
   font-weight: 660;
   padding: 2px 7px;
   border-radius: 999px;
@@ -2160,7 +2777,7 @@ a.top-chip:hover {
 }
 
 .tuning-group .tuning-note {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-faint);
   margin: 0 0 10px;
   line-height: 1.45;
@@ -2228,9 +2845,9 @@ a.top-chip:hover {
   border: 0;
   background: none;
   color: var(--text-muted);
-  font-family: inherit;
-  font-size: 0.855rem;
-  font-weight: 560;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
   padding: 9px 14px;
   cursor: pointer;
   white-space: nowrap;
@@ -2254,9 +2871,9 @@ a.top-chip:hover {
   left: 10px;
   right: 10px;
   bottom: -1px;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
-  background: var(--accent);
+  height: 3px;
+  border-radius: 0;
+  background: var(--tag);
 }
 
 /* ==================================================== menu suspenso ===== */
@@ -2312,7 +2929,7 @@ a.top-chip:hover {
   color: var(--text);
   font-family: inherit;
   font-size: 0.79rem;
-  font-weight: 540;
+  font-weight: 500;
   line-height: 1.4;
   text-align: left;
   white-space: nowrap;
@@ -2351,7 +2968,7 @@ a.top-chip:hover {
   width: 100%;
   margin-top: 10px;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   line-height: 1.5;
   color: var(--text);
   background: var(--bg-inset);
@@ -2410,8 +3027,8 @@ a.top-chip:hover {
 
 .modal-head h2 {
   margin: 0;
-  font-size: 0.98rem;
-  font-weight: 640;
+  font-size: 1.3rem;
+  font-weight: 700;
 }
 
 .modal-head p {
@@ -2473,9 +3090,7 @@ a.top-chip:hover {
 }
 
 .diff-tag {
-  font-size: 0.63rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.75rem;
   font-weight: 680;
   padding: 2px 7px;
   border-radius: 999px;
@@ -2602,15 +3217,25 @@ a.top-chip:hover {
 /* ======================================================== responsivo ==== */
 
 @media (max-width: 820px) {
-  .header-inner  { padding: 12px 16px; }
+  .header-inner  { padding: 12px 16px 0; }
   .container     { padding: 20px 16px 64px; }
   .panel         { padding: 16px; border-radius: var(--radius); }
+  .panel--desk  { padding-left: 0; padding-right: 0; }
   .build-metrics { grid-template-columns: 1fr 1fr; }
+  .top-strip     { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .alt-build-summary { grid-template-columns: minmax(0, 1fr) auto 12px; }
+  .alt-build-nums    { grid-row: 2; grid-column: 1 / -1; }
+  .alt-build-nums    { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 @media (max-width: 560px) {
-  body { font-size: 14.5px; }
-  .part-name, .part-specs { max-width: 20ch; }
+  body { font-size: 15px; }
+  /* fixo, o cabecalho de 3 linhas comia ~20% da altura da tela */
+  .site-header { position: static; }
+  /* lista de pecas da Build: nome na linha inteira, preco e botao embaixo */
+  .pcb-picker-item            { flex-wrap: wrap; row-gap: 8px; }
+  .pcb-picker-item-main       { flex: 1 1 calc(100% - 52px); }
+  .pcb-picker-item-price      { margin-left: auto; }
   .catalog-item-head  { flex-direction: column; }
   .catalog-item-price { text-align: left; }
   .brand-row      { align-items: flex-start; }
@@ -2618,6 +3243,9 @@ a.top-chip:hover {
   .site-nav       { flex: 1; }
   .site-nav a     { flex: 1; text-align: center; }
   .build-metrics  { grid-template-columns: 1fr; }
+  .top-strip      { grid-template-columns: 1fr; }
+  .alt-build-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pcb-steps      { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .toast-stack    { left: 12px; right: 12px; bottom: 12px; max-width: none; }
 }
 

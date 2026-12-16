@@ -4,12 +4,20 @@ Gera assets/icon.ico -- o icone do executavel e da janela.
 Escrito a mao, com zlib e struct da biblioteca padrao, em vez de usar Pillow:
 o icone e um detalhe de empacotamento, e nao valeria acrescentar uma
 dependencia de 3 MB (e um passo a mais no build de quem clonar o projeto) so
-para desenhar duas circunferencias.
+para rasterizar um desenho.
 
-O desenho e a mesma folha do cabecalho das paginas, reduzida ao essencial: a
-intersecao de dois circulos deslocados (a forma classica de "vesica", que e
-exatamente uma folha) girada 45 graus, mais um talo. Verde sobre um quadrado
-arredondado quase preto, os dois do design system em css/style.css.
+O desenho e o "$" cortado de assets/icon.svg (o mesmo do cabecalho das
+paginas), com as MESMAS coordenadas, num quadro de 64x64:
+
+  - quadrado arredondado grafite;
+  - "$" amarelo-etiqueta, de pontas retas, partido por uma diagonal: a metade de baixo desliza
+    um pouco para baixo e a esquerda; a de cima abre do lado esquerdo e ainda
+    gira presa do direito, como se a lamina estivesse passando;
+  - lamina branca de borda a borda, grossa na entrada (esquerda) e afinando
+    ate a saida, com dois rastros na cor do fundo que afinam junto;
+  - tres estilhacos amarelos saindo pela direita.
+
+Se mudar o desenho, mude os dois arquivos juntos.
 
 Uso:
     python assets/make_icon.py
@@ -20,123 +28,212 @@ import struct
 import zlib
 from pathlib import Path
 
-# Mesmas cores do tema escuro em css/style.css.
-BACKGROUND = (14, 17, 15)
-LEAF = (52, 199, 123)
+# Mesmas cores do design system em css/style.css.
+GRAPHITE = (28, 34, 48)  # --graphite
+TAG = (242, 194, 48)     # --tag, amarelo-etiqueta
+WHITE = (255, 255, 255)
 
 SIZES = (16, 24, 32, 48, 64, 128, 256)
-SUPERSAMPLE = 4  # antialiasing por media: sem isso as bordas da folha serram
+SUPERSAMPLE = 4  # antialiasing por media: sem isso as bordas serram
 
 OUTPUT = Path(__file__).resolve().parent / "icon.ico"
 
-
-def _coverage(size, inside):
-    """
-    Amostra `inside(x, y)` numa grade SUPERSAMPLE vezes mais densa e devolve,
-    para cada pixel, a fracao de amostras que cairam dentro da forma. E esse
-    numero que vira o alfa -- e o que da a borda suave.
-    """
-    step = 1.0 / SUPERSAMPLE
-    offset = step / 2.0
-    total = SUPERSAMPLE * SUPERSAMPLE
-    rows = []
-    for py in range(size):
-        row = []
-        for px in range(size):
-            hits = 0
-            for sy in range(SUPERSAMPLE):
-                y = py + offset + sy * step
-                for sx in range(SUPERSAMPLE):
-                    x = px + offset + sx * step
-                    if inside(x, y):
-                        hits += 1
-            row.append(hits / total)
-        rows.append(row)
-    return rows
+VIEW = 64.0  # o desenho e descrito num quadro de 64x64, como o SVG
 
 
-def _rounded_square(size):
-    radius = size * 0.22
-    inner = size - radius
+# --------------------------------------------------------------- geometria ---
 
-    def inside(x, y):
-        dx = max(radius - x, 0.0, x - inner)
-        dy = max(radius - y, 0.0, y - inner)
-        return dx * dx + dy * dy <= radius * radius
-
-    return inside
-
-
-def _leaf(size):
-    """
-    Folha = intersecao de dois circulos de raio R centrados a +-`apart` do
-    centro (a "vesica", que e exatamente o contorno de uma folha), inclinada 45
-    graus para apontar para cima e a direita. O talo e um segmento de reta
-    grosso saindo da ponta de baixo, na mesma direcao.
-
-    O conjunto folha+talo e deslocado meio talo para cima e a direita: sem
-    isso, o talo puxaria toda a massa do desenho para o canto inferior
-    esquerdo e o icone pareceria torto dentro do quadrado.
-    """
-    axis_half = 0.279 * size    # metade do comprimento da folha
-    width_half = 0.130 * size   # metade da largura, na parte mais gorda
-    stem_len = 0.175 * size
-    stem_half = 0.030 * size
-
-    # R e `apart` que produzem exatamente (axis_half, width_half):
-    #   largura = R - apart ;  comprimento = sqrt(R^2 - apart^2)
-    radius = (axis_half * axis_half + width_half * width_half) / (2 * width_half)
-    apart = radius - width_half
-
-    diag = math.sqrt(0.5)                  # componente de um vetor unitario a 45 graus
-    shift = stem_len / 2.0
-    cx = size / 2.0 + shift * diag         # para a direita
-    cy = size / 2.0 - shift * diag         # para cima
-
-    # eixo da folha: aponta para baixo-esquerda quando v cresce
-    axis = (-diag, diag)
-    tip = (cx + axis[0] * axis_half, cy + axis[1] * axis_half)
-    stem_end = (tip[0] + axis[0] * stem_len, tip[1] + axis[1] * stem_len)
-
-    def inside(x, y):
-        dx, dy = x - cx, y - cy
-        # projecao no referencial da folha: v ao longo do eixo, u na largura
-        v = dx * axis[0] + dy * axis[1]
-        u = -dx * axis[1] + dy * axis[0]
-        if (u + apart) ** 2 + v * v <= radius * radius and (u - apart) ** 2 + v * v <= radius * radius:
-            return True
-        return _distance_to_segment(x, y, tip, stem_end) <= stem_half
-
-    return inside
+def _cubic(p0, p1, p2, p3, steps=24):
+    pts = []
+    for i in range(1, steps + 1):
+        t = i / steps
+        u = 1 - t
+        pts.append((
+            u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+            u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
+        ))
+    return pts
 
 
-def _distance_to_segment(x, y, start, end):
-    sx, sy = start
-    ex, ey = end
+def _s_curve():
+    """O "S" do cifrao: o mesmo caminho de curvas do SVG, achatado em retas."""
+    start = (43, 21.5)
+    curves = [
+        ((43, 16), (38, 13), (32, 13)),
+        ((25.5, 13), (21, 16.5), (21, 21.5)),
+        ((21, 28), (27, 30), (32, 31.2)),
+        ((38, 32.5), (43, 35.5), (43, 42)),
+        ((43, 48), (38, 51), (32, 51)),
+        ((25.5, 51), (21, 48), (21, 43)),
+    ]
+    pts = [start]
+    for c1, c2, end in curves:
+        pts += _cubic(pts[-1], c1, c2, end)
+    return pts
+
+
+def _dist_segment(x, y, seg):
+    (sx, sy), (ex, ey) = seg
     dx, dy = ex - sx, ey - sy
     length_sq = dx * dx + dy * dy
     t = 0.0 if length_sq == 0 else max(0.0, min(1.0, ((x - sx) * dx + (y - sy) * dy) / length_sq))
-    px, py = sx + t * dx, sy + t * dy
-    return math.hypot(x - px, y - py)
+    return math.hypot(x - (sx + t * dx), y - (sy + t * dy))
+
+
+class _Strokes:
+    """
+    Tracos de ponta reta (stroke-linecap="butt", como no SVG): um ponto esta
+    no traco se a distancia ate a linha for no maximo meia espessura e ele nao
+    estiver alem de uma das duas pontas. "Alem da ponta" e testado contra o
+    traco inteiro, nao so contra o primeiro/ultimo segmento: numa curva
+    achatada em retas curtas, a emenda vizinha arredondaria a ponta de novo.
+    Os segmentos ficam numa grade para cada consulta olhar so os vizinhos.
+    """
+
+    CELL = 4.0
+
+    def __init__(self, strokes):
+        self.grid = {}
+        self.caps = []
+        for index, (points, half) in enumerate(strokes):
+            self.caps.append((half, [self._cap(points[0], points[1]), self._cap(points[-1], points[-2])]))
+            for seg in zip(points, points[1:]):
+                (ax, ay), (bx, by) = seg
+                x0 = int((min(ax, bx) - half) // self.CELL)
+                x1 = int((max(ax, bx) + half) // self.CELL)
+                y0 = int((min(ay, by) - half) // self.CELL)
+                y1 = int((max(ay, by) + half) // self.CELL)
+                for cx in range(x0, x1 + 1):
+                    for cy in range(y0, y1 + 1):
+                        self.grid.setdefault((cx, cy), []).append((seg, half, index))
+
+    @staticmethod
+    def _cap(end, inner):
+        """Ponta do traco e a direcao que aponta para dentro dele."""
+        dx, dy = inner[0] - end[0], inner[1] - end[1]
+        length = math.hypot(dx, dy)
+        return end, (dx / length, dy / length)
+
+    def _past_cap(self, x, y, index):
+        half, caps = self.caps[index]
+        for (px, py), (dx, dy) in caps:
+            # atras do plano da ponta, e perto dela (longe dali o traco pode
+            # legitimamente passar "atras" desse plano, como o meio do S)
+            if (x - px) * dx + (y - py) * dy < 0 and math.hypot(x - px, y - py) <= half * 1.6:
+                return True
+        return False
+
+    def hit(self, x, y):
+        for seg, half, index in self.grid.get((int(x // self.CELL), int(y // self.CELL)), ()):
+            if _dist_segment(x, y, seg) <= half and not self._past_cap(x, y, index):
+                return True
+        return False
+
+
+def _in_polygon(x, y, poly):
+    inside = False
+    j = len(poly) - 1
+    for i in range(len(poly)):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def _in_rounded_square(x, y, radius=14.0):
+    inner = VIEW - radius
+    dx = max(radius - x, 0.0, x - inner)
+    dy = max(radius - y, 0.0, y - inner)
+    return 0 <= x <= VIEW and 0 <= y <= VIEW and dx * dx + dy * dy <= radius * radius
+
+
+# "$" no seu proprio quadro: escala 0,8 em torno do centro (respiro no quadrado)
+_GLYPH = _Strokes([
+    (_s_curve(), 6.2 / 2),
+    ([(32, 7), (32, 57)], 5.0 / 2),
+])
+
+
+def _in_glyph(x, y):
+    return _GLYPH.hit((x - 32) / 0.8 + 32, (y - 32) / 0.8 + 32)
+
+
+# linha do corte (a mesma dos clipPath do SVG): de (-10, 44.2) a (74, 21.4)
+def _above_cut(x, y):
+    return (y - 44.2) * 84 + (x + 10) * 22.8 < 0
+
+
+# metade de cima: translate(0.5 -1) rotate(5 54 25.5) -- aqui, a inversa
+_ROT = math.radians(5)
+
+
+def _top_local(x, y):
+    x, y = x - 0.5, y + 1
+    dx, dy = x - 54, y - 25.5
+    c, s = math.cos(-_ROT), math.sin(-_ROT)
+    return 54 + c * dx - s * dy, 25.5 + s * dx + c * dy
+
+
+BLADE = [(-1.62, 45.18), (64.91, 20.81), (65.93, 20.68), (65.09, 21.27), (-0.38, 48.34)]
+TRAILS = [
+    [(-1.41, 45.70), (27.72, 35.09), (-1.10, 46.49)],
+    [(-0.90, 47.02), (17.82, 39.98), (-0.61, 47.77)],
+]
+SHARDS = [
+    [(48.6, 24.4), (53.4, 21.4), (51.4, 26.4)],
+    [(54.6, 27.6), (57.8, 26.2), (56.0, 29.4)],
+    [(50.8, 18.2), (53.6, 16.8), (52.8, 19.8)],
+]
+
+
+def _color_at(x, y):
+    """Cor do desenho no ponto (x, y) do quadro 64x64, ou None fora do quadrado."""
+    if not _in_rounded_square(x, y):
+        return None
+    if any(_in_polygon(x, y, p) for p in SHARDS):
+        return TAG
+    if any(_in_polygon(x, y, p) for p in TRAILS):
+        return GRAPHITE
+    if _in_polygon(x, y, BLADE):
+        return WHITE
+    bx, by = x + 1.2, y - 1.2  # metade de baixo: translate(-1.2 1.2)
+    if not _above_cut(bx, by) and _in_glyph(bx, by):
+        return TAG
+    tx, ty = _top_local(x, y)
+    if _above_cut(tx, ty) and _in_glyph(tx, ty):
+        return TAG
+    return GRAPHITE
 
 
 def render_rgba(size):
-    square = _coverage(size, _rounded_square(size))
-    leaf = _coverage(size, _leaf(size))
-
+    """
+    Amostra o desenho numa grade SUPERSAMPLE vezes mais densa que os pixels e
+    tira a media: a fracao de amostras dentro do quadrado vira o alfa, e a
+    media das cores das amostras vira a cor -- e o que da a borda suave.
+    """
+    scale = VIEW / size
+    step = 1.0 / SUPERSAMPLE
+    total = SUPERSAMPLE * SUPERSAMPLE
     pixels = bytearray()
     for py in range(size):
         for px in range(size):
-            base_alpha = square[py][px]
-            leaf_alpha = leaf[py][px] * base_alpha  # a folha nao vaza do quadrado
-            if base_alpha <= 0.0:
+            r = g = b = hits = 0
+            for sy in range(SUPERSAMPLE):
+                y = (py + (sy + 0.5) * step) * scale
+                for sx in range(SUPERSAMPLE):
+                    color = _color_at((px + (sx + 0.5) * step) * scale, y)
+                    if color is None:
+                        continue
+                    hits += 1
+                    r += color[0]
+                    g += color[1]
+                    b += color[2]
+            if not hits:
                 pixels += bytes((0, 0, 0, 0))
                 continue
-            # composicao da folha sobre o fundo, ja com o alfa do quadrado
-            color = tuple(
-                round(BACKGROUND[i] * (1 - leaf_alpha) + LEAF[i] * leaf_alpha) for i in range(3)
-            )
-            pixels += bytes((*color, round(base_alpha * 255)))
+            pixels += bytes((round(r / hits), round(g / hits), round(b / hits), round(hits / total * 255)))
     return bytes(pixels)
 
 

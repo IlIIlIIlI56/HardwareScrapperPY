@@ -11,8 +11,11 @@
  *
  * O que sobrou de logica real:
  *
- *   - "Coletar dados agora" na primeira vez; "Reiniciar coleta" (com
- *     confirmacao) depois que ja existem dados;
+ *   - "Coletar precos agora" na primeira vez, num painel no topo da pagina;
+ *     depois que ja existem dados o painel some e a coleta vira so um botao
+ *     "Atualizar precos" (com confirmacao) ao lado da data dos precos, no
+ *     cabecalho -- a pagina e sobre as builds, nao sobre a coleta. O painel
+ *     volta enquanto a coleta roda e quando ela termina com erro;
  *   - "Cancelar", que nao existia. Uma coleta completa sao centenas de
  *     requisicoes e alguns minutos, e desistir no meio exigia fechar o
  *     terminal;
@@ -46,7 +49,7 @@
     }
   }
 
-  const idleLabel = (hasData) => (hasData ? "Reiniciar coleta" : "Coletar dados agora");
+  const idleLabel = (hasData) => (hasData ? "Atualizar preços" : "Coletar preços agora");
 
   async function fetchStatus() {
     const state = await HWApp.api("/api/status");
@@ -66,6 +69,8 @@
   }
 
   function renderIdle(refs, hasData) {
+    refs.panel.hidden = hasData;
+    refs.quick.hidden = !hasData;
     refs.btn.disabled = false;
     refs.btn.textContent = idleLabel(hasData);
     refs.cancel.hidden = true;
@@ -74,6 +79,8 @@
   }
 
   function renderRunning(refs, state) {
+    refs.panel.hidden = false;
+    refs.quick.hidden = true;
     refs.btn.disabled = true;
     refs.btn.textContent = "Coletando...";
     refs.cancel.hidden = false;
@@ -84,6 +91,8 @@
   }
 
   async function renderFinished(refs, state) {
+    refs.panel.hidden = false;
+    refs.quick.hidden = true;
     refs.btn.disabled = false;
     refs.btn.textContent = idleLabel(await hasExistingData());
     refs.cancel.hidden = true;
@@ -148,6 +157,9 @@
   }
 
   async function runScrape(refs, isReset) {
+    // iniciada pelo botao compacto do cabecalho, o painel estava escondido
+    refs.panel.hidden = false;
+    refs.quick.hidden = true;
     refs.btn.disabled = true;
     refs.btn.textContent = "Iniciando...";
     const res = await HWApp.api(`/api/scrape${isReset ? "?reset=1" : ""}`, { method: "POST" });
@@ -180,21 +192,21 @@
     }
 
     HWUi.openModal({
-      title: "Reiniciar a coleta?",
-      subtitle: "Isso vai coletar tudo de novo do zero.",
+      title: "Atualizar os preços?",
+      subtitle: "A coleta busca todos os preços de novo e leva alguns minutos.",
       render: (body) => {
         body.appendChild(
           HWUi.el(
             "p",
             null,
-            "A base atual só é substituída quando a coleta nova terminar com sucesso. Suas revisões e entradas de benchmark não são afetadas."
+            "Os preços atuais só são substituídos quando a coleta nova terminar com sucesso. Suas correções e builds salvas não são afetadas."
           )
         );
       },
       actions: [
         { label: "Cancelar", className: "btn-ghost", onClick: (close) => close() },
         {
-          label: "Reiniciar coleta",
+          label: "Atualizar preços",
           className: "btn-primary",
           onClick: (close) => {
             close();
@@ -225,15 +237,24 @@
     if (!HWApp.isApp()) {
       // Pagina aberta fora do aplicativo (depuracao de CSS num servidor
       // estatico, por exemplo): sem processo Python, nao ha coleta possivel.
-      // Esconder o painel inteiro seria pior -- o usuario procuraria o botao.
-      refs.panel.hidden = false;
+      // Sem dados, o painel explica isso -- escondido, o usuario procuraria o
+      // botao. Com dados, nao ha nada a explicar.
+      refs.panel.hidden = await hasExistingData();
       refs.btn.hidden = true;
       refs.cancel.hidden = true;
       refs.outside.hidden = false;
       return;
     }
 
+    // atalho compacto ao lado da data dos precos, no cabecalho
+    refs.quick = HWUi.el("button", "btn btn-ghost btn-sm", "Atualizar preços");
+    refs.quick.type = "button";
+    refs.quick.hidden = true;
+    const metaRow = document.querySelector(".data-meta-row");
+    if (metaRow) metaRow.appendChild(refs.quick);
+
     refs.btn.addEventListener("click", () => handleStart(refs));
+    refs.quick.addEventListener("click", () => handleStart(refs));
     refs.cancel.addEventListener("click", () => handleCancel(refs));
 
     const initial = await fetchStatus();
@@ -246,7 +267,9 @@
       // nao ha baseline desta sessao para comparar, so observa ate terminar.
       renderRunning(refs, initial);
       startPolling(refs, null, reloadIfChanged);
-    } else if (initial.result || initial.error || initial.cancelled) {
+    } else if (initial.error) {
+      // um erro da ultima coleta ainda vale mostrar; um "concluido" ou
+      // "cancelado" antigo nao -- reapareceria a cada visita a pagina
       await renderFinished(refs, initial);
     } else {
       renderIdle(refs, await hasExistingData());

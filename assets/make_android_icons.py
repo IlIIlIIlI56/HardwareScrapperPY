@@ -1,6 +1,6 @@
 """
 Gera os icones de launcher do app Android a partir do MESMO desenho
-procedural de make_icon.py (a folha verde sobre o quadrado arredondado) --
+procedural de make_icon.py (o "$" cortado sobre o quadrado grafite) --
 para o Android nao ganhar uma marca diferente da do Windows por acidente.
 
 Uso:

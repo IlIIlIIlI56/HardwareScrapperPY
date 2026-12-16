@@ -225,7 +225,8 @@ class AppServer:
 
     def reset_all(self):
         """
-        Reset de fabrica: apaga os produtos coletados, restaura a base de
+        Reset de fabrica: apaga os produtos coletados e o historico de
+        precos, restaura a base de
         benchmarks para a versao que acompanha o app (paths.ensure_user_data
         so reseeda o que estiver faltando) e apaga toda a curadoria --
         decisoes de revisao, apelidos, ajustes e as builds manuais salvas na
@@ -244,7 +245,7 @@ class AppServer:
             raise ValueError("não é possível resetar com uma coleta em andamento — cancele-a primeiro")
 
         removed = []
-        for name in ("products.json", "benchmarks.json"):
+        for name in ("products.json", "benchmarks.json", "historico.json"):
             target = self.data_root / name
             if target.exists():
                 target.unlink()

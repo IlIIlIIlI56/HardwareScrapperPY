@@ -13,6 +13,8 @@
  * HTML.
  */
 (function () {
+  // o rodape e montado por layout.js; precisa existir mesmo fora do app
+  if (window.HWLayout) HWLayout.renderFooter();
   if (!window.HWApp || !HWApp.isApp()) return;
 
   const versionEl = document.getElementById("app-version");
@@ -29,7 +31,9 @@
   if (updateBtn && window.HWUpdate) HWUpdate.mount(updateBtn);
 
   /**
-   * Reset de fabrica, ao lado do botao de tema. So aparece dentro do app
+   * Reset de fabrica, no rodape. Ficava no cabecalho, ao lado do botao de
+   * tema e com o mesmo peso visual dele -- perto demais de um clique casual
+   * para uma acao que apaga tudo. So aparece dentro do app
    * porque apagar dados/*.json exige o backend Python (appcore/server.py) --
    * uma pagina fora do app nao tem como fazer isso.
    *
@@ -43,7 +47,7 @@
     resetBtn.hidden = false;
     resetBtn.addEventListener("click", () => {
       HWUi.openModal({
-        title: "Resetar todos os dados?",
+        title: "Apagar todos os dados?",
         subtitle: "Essa ação não pode ser desfeita.",
         render: (body) => {
           body.appendChild(HWUi.el("p", null, "Isto apaga tudo o que o aplicativo guardou até agora:"));

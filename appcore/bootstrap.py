@@ -37,7 +37,7 @@ def start_backend(version):
     """
     seeded = paths.ensure_user_data()
     scraper = load_scraper()
-    job = ScrapeJob(scraper, paths.products_path())
+    job = ScrapeJob(scraper, paths.products_path(), paths.history_path())
     updates = UpdateJob(version)
     app_server = server_module.AppServer(job, updates, version=version)
     url = app_server.start()

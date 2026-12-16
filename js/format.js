@@ -52,5 +52,41 @@
     return `${(n / (1024 * 1024)).toFixed(1)} MB`;
   }
 
-  window.HWFormat = { fmtUsd, fmtBrl, fmtInt, fmtScore, fmtDate, fmtBytes };
+  /**
+   * "top 10% em custo-benefício" -- ver annotateValueRank em scoring.js. Da
+   * metade para baixo o percentual vira elogio involuntario ("top 100%"), entao
+   * ali a frase so diz que esta abaixo da media.
+   */
+  function fmtValueRank(p) {
+    if (!p || p.valueTopPct == null) return "";
+    if (p.valueTopPct > 50) return "custo-benefício abaixo da média";
+    return `top ${p.valueTopPct}% em custo-benefício`;
+  }
+
+  /** Dica com o numero cru, para quem quer conferir a conta. */
+  function valueRatioTitle(p) {
+    if (!p || p.valueRatio == null) return "";
+    return `${fmtScore(p.valueRatio)} de desempenho por US$ — ${p.valueRank}º de sua categoria`;
+  }
+
+  // prefixos de categoria que os anuncios repetem no inicio do nome
+  // ("Processador AMD Ryzen 5..."): a categoria ja aparece na tela ao lado do
+  // nome, entao exibi-los so empurra o modelo para fora da linha. "SSD" e
+  // "HD" ficam -- dizem o tipo da peca, nao so a categoria.
+  const NAME_PREFIX = /^(processador|placa[\s-]*m[ãa]e|mem[óo]ria(\s+ram)?|placa\s+de\s+v[íi]deo|fonte(\s+de\s+alimenta[çc][ãa]o)?)\s*[:\-–]?\s+/i;
+
+  /** Nome do produto para exibicao, sem o prefixo da categoria. */
+  function displayName(name) {
+    const s = String(name || "");
+    const stripped = s.replace(NAME_PREFIX, "");
+    return stripped.length >= 3 ? stripped : s;
+  }
+
+  /** Linha de status dos dados no cabecalho, igual nas tres paginas. */
+  function fmtDataMeta(productsData) {
+    if (!productsData || !productsData.total_products) return "Nenhum preço coletado ainda.";
+    return `Preços de ${fmtDate(productsData.scraped_at)} · ${fmtInt(productsData.total_products)} produtos`;
+  }
+
+  window.HWFormat = { fmtUsd, fmtBrl, fmtInt, fmtScore, fmtDate, fmtBytes, fmtDataMeta, fmtValueRank, valueRatioTitle, displayName };
 })();

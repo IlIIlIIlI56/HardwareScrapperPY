@@ -16,7 +16,25 @@
     { key: "benchmarks", label: "Base de performance" },
     { key: "backup", label: "Backup e exportação" },
   ];
-  let activeTab = "products";
+  // a aba ativa vive no hash da URL (#benchmarks, #backup): recarregar a
+  // pagina ou voltar pelo historico mantem a pessoa onde ela estava
+  function tabFromHash() {
+    const key = window.location.hash.replace("#", "");
+    return TABS.some((t) => t.key === key) ? key : "products";
+  }
+
+  let activeTab = tabFromHash();
+
+  function selectTab(key, focus) {
+    if (key === activeTab) return;
+    activeTab = key;
+    history.replaceState(null, "", key === "products" ? window.location.pathname : `#${key}`);
+    renderAll();
+    if (focus) {
+      const btn = document.getElementById(`tab-btn-${key}`);
+      if (btn) btn.focus();
+    }
+  }
 
   const STATUS_LABEL = { scored: "Pontuado", pending: "Pendente", added: "Revisado", ignored: "Ignorado" };
 
@@ -116,7 +134,9 @@
     if (entry && entry.scored) {
       const score = el("div", "catalog-item-score");
       score.appendChild(elHtml("span", null, `Desempenho <b>${HWFormat.fmtScore(entry.perfScore)}</b>`));
-      score.appendChild(elHtml("span", null, `Índice de valor <b>${HWFormat.fmtScore(entry.valueRatio)}</b>`));
+      const rank = el("span", null, HWFormat.fmtValueRank(entry));
+      rank.title = HWFormat.valueRatioTitle(entry);
+      score.appendChild(rank);
       main.appendChild(score);
     } else if (entry && entry.reason && !isOpen) {
       main.appendChild(el("div", "catalog-item-score", entry.reason));
@@ -126,26 +146,29 @@
     head.appendChild(left);
 
     const priceBox = el("div", "catalog-item-price");
-    priceBox.appendChild(el("div", "price-usd", HWFormat.fmtUsd(product.price_usd)));
+    const usd = el("div", "price-usd", HWFormat.fmtUsd(product.price_usd));
+    const change = HWHistory.badge(product.priceChange);
+    if (change) usd.prepend(change);
+    priceBox.appendChild(usd);
     if (product.price_brl) priceBox.appendChild(el("div", "price-brl", HWFormat.fmtBrl(product.price_brl)));
     head.appendChild(priceBox);
     item.appendChild(head);
 
     /* --- acoes --- */
+    // com o painel de revisao aberto, os botoes ficam so nele: aqui em cima
+    // apareciam um segundo "Fechar", um "Ignorar" ao lado do "Ignorar item" e
+    // um "Desfazer" ao lado do "Desfazer decisao"
     const actions = el("div", "catalog-actions");
-    const reviewBtn = el(
-      "button",
-      "btn btn-sm",
-      isOpen ? "Fechar" : status === "pending" ? "Revisar item" : "Corrigir specs"
-    );
-    reviewBtn.addEventListener("click", () => {
-      if (isOpen) HWCat.state.expanded.delete(product.url);
-      else HWCat.state.expanded.add(product.url);
-      HWCat.emit("expand");
-    });
-    actions.appendChild(reviewBtn);
+    if (!isOpen) {
+      const reviewBtn = el("button", "btn btn-sm", status === "pending" ? "Revisar item" : "Corrigir specs");
+      reviewBtn.addEventListener("click", () => {
+        HWCat.state.expanded.add(product.url);
+        HWCat.emit("expand");
+      });
+      actions.appendChild(reviewBtn);
+    }
 
-    if (status !== "ignored") {
+    if (!isOpen && status !== "ignored") {
       const ignoreBtn = el("button", "btn btn-sm btn-ghost", "Ignorar");
       ignoreBtn.addEventListener("click", () => {
         try {
@@ -160,12 +183,14 @@
 
     const record = HWOverrides.getOverrideRecord(product.url);
     if (record) {
-      const undo = el("button", "btn btn-sm btn-danger-ghost", "Desfazer");
-      undo.addEventListener("click", () => {
-        HWOverrides.clearOverride(product.url);
-        HWCat.refresh();
-      });
-      actions.appendChild(undo);
+      if (!isOpen) {
+        const undo = el("button", "btn btn-sm btn-danger-ghost", "Desfazer");
+        undo.addEventListener("click", () => {
+          HWOverrides.clearOverride(product.url);
+          HWCat.refresh();
+        });
+        actions.appendChild(undo);
+      }
       actions.appendChild(
         el(
           "span",
@@ -309,10 +334,10 @@
     const urls = rows.map((r) => r.product.url);
     const withDecision = rows.filter((r) => HWOverrides.getOverrideRecord(r.product.url)).length;
 
-    const ignoreAll = el("button", "btn btn-sm btn-ghost", `Ignorar os ${rows.length} filtrados`);
+    const ignoreAll = el("button", "btn btn-sm btn-ghost", rows.length === 1 ? "Ignorar 1 item filtrado" : `Ignorar os ${rows.length} itens filtrados`);
     ignoreAll.addEventListener("click", () => {
       openModal({
-        title: `Ignorar ${rows.length} itens?`,
+        title: rows.length === 1 ? "Ignorar 1 item?" : `Ignorar ${rows.length} itens?`,
         subtitle: "Vale só para os itens que o filtro atual está mostrando.",
         render: (body) => {
           body.appendChild(el("p", null, "Eles saem do cálculo de builds até você desfazer. Dá para reverter item a item ou em lote depois."));
@@ -320,13 +345,13 @@
         actions: [
           { label: "Cancelar", className: "btn-ghost", onClick: (close) => close() },
           {
-            label: "Ignorar todos",
+            label: rows.length === 1 ? "Ignorar item" : "Ignorar todos",
             className: "btn-primary",
             onClick: (close) => {
               try {
                 const n = HWOverrides.setOverridesBulk(urls, "ignored");
                 close();
-                toast("Itens ignorados", `${n} itens saiu(ram) do cálculo.`, "ok");
+                toast("Itens ignorados", n === 1 ? "1 item saiu do cálculo." : `${n} itens saíram do cálculo.`, "ok");
                 HWCat.refresh();
               } catch (err) {
                 toast("Não foi possível salvar", err.message, "error", 9000);
@@ -433,19 +458,36 @@
   function renderTabs() {
     const nav = document.getElementById("tabs");
     clear(nav);
-    TABS.forEach((t) => {
-      const btn = el("button", `tab-btn${activeTab === t.key ? " active" : ""}`, t.label);
+    TABS.forEach((t, idx) => {
+      const selected = activeTab === t.key;
+      const btn = el("button", `tab-btn${selected ? " active" : ""}`, t.label);
+      btn.type = "button";
+      btn.id = `tab-btn-${t.key}`;
       btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", String(activeTab === t.key));
-      btn.addEventListener("click", () => {
-        activeTab = t.key;
-        renderAll();
+      btn.setAttribute("aria-selected", String(selected));
+      btn.setAttribute("aria-controls", `tab-${t.key}`);
+      // padrao WAI-ARIA de abas: so a ativa entra no Tab; setas trocam
+      btn.tabIndex = selected ? 0 : -1;
+      btn.addEventListener("click", () => selectTab(t.key, false));
+      btn.addEventListener("keydown", (e) => {
+        let next = null;
+        if (e.key === "ArrowRight") next = TABS[(idx + 1) % TABS.length];
+        else if (e.key === "ArrowLeft") next = TABS[(idx - 1 + TABS.length) % TABS.length];
+        else if (e.key === "Home") next = TABS[0];
+        else if (e.key === "End") next = TABS[TABS.length - 1];
+        if (!next) return;
+        e.preventDefault();
+        selectTab(next.key, true);
       });
       nav.appendChild(btn);
     });
   }
 
   function renderAll() {
+    // antes de qualquer desenho: os chips de status (renderFilters) leem
+    // state.counts, que so e atualizado por recompute(). Sem isto, na primeira
+    // pintura os chips mostravam 0 enquanto o resumo da lista ja estava certo.
+    HWCat.recompute();
     renderTabs();
     document.getElementById("tab-products").hidden = activeTab !== "products";
     document.getElementById("tab-benchmarks").hidden = activeTab !== "benchmarks";
@@ -480,10 +522,11 @@
         loadJson(`${DATA_DIR}/products.json`),
         loadJson(`${DATA_DIR}/benchmarks.json`),
       ]);
+      await HWHistory.annotate(productsData, DATA_DIR);
       HWCat.state.products = productsData.products;
       HWCat.state.benchmarks = benchmarks;
       HWCat.state.meta = productsData;
-      metaEl.textContent = `${productsData.total_products} produtos · coleta de ${HWFormat.fmtDate(productsData.scraped_at)} · fonte: ${productsData.source}`;
+      metaEl.textContent = HWFormat.fmtDataMeta(productsData);
     } catch (err) {
       metaEl.textContent = `Erro ao carregar dados: ${err.message}`;
       const list = document.getElementById("catalog-list");

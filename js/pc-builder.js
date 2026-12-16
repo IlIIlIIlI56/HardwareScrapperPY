@@ -547,11 +547,16 @@
 
   /* ============================================================ render ==== */
 
+  // "Memória RAM" -> "memória RAM" (toLowerCase() fazia "memória ram")
+  function lowerFirst(label) {
+    return label.charAt(0).toLowerCase() + label.slice(1);
+  }
+
   function stepStatusText(cat) {
     const items = state.items[cat] || [];
     const limit = SLOT_LIMITS[cat];
-    if (items.length === 0) return { text: "Selecionar", empty: true };
-    if (limit.max === 1) return { text: items[0].name, empty: false };
+    if (items.length === 0) return { text: "", empty: true };
+    if (limit.max === 1) return { text: HWFormat.displayName(items[0].name), empty: false };
     return { text: `${items.length}/${limit.max} selecionadas`, empty: false };
   }
 
@@ -571,8 +576,13 @@
 
       const status = stepStatusText(cat);
       const text = el("span", "pcb-step-text");
-      text.appendChild(el("span", "pcb-step-label", meta.short));
-      text.appendChild(el("span", `pcb-step-value${status.empty ? " pcb-step-value--empty" : ""}`, status.text));
+      // mesmo nome de categoria do resto do app (antes: siglas CPU/MB/PSU)
+      text.appendChild(el("span", "pcb-step-label", meta.label));
+      if (!status.empty) {
+        const value = el("span", "pcb-step-value", status.text);
+        value.title = status.text;
+        text.appendChild(value);
+      }
       btn.appendChild(text);
 
       btn.addEventListener("click", () => {
@@ -591,24 +601,33 @@
     row.appendChild(thumb(product, "thumb--sm"));
 
     const main = el("div", "pcb-picker-item-main");
-    const link = el("a", "pcb-picker-item-name", product.name);
+    const link = el("a", "pcb-picker-item-name", HWFormat.displayName(product.name));
+    link.title = product.name;
     link.href = product.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     main.appendChild(link);
 
     const alreadyIn = (state.items[category] || []).filter((p) => p.url === product.url).length;
-    const metaBits = [describeSpecs(category, product.specs), `valor ${HWFormat.fmtScore(product.valueRatio)}`];
-    if (alreadyIn > 0) metaBits.push(alreadyIn > 1 ? `já selecionada x${alreadyIn}` : "já selecionada");
-    main.appendChild(el("div", "pcb-picker-item-meta", metaBits.filter(Boolean).join(" · ")));
+    const metaBits = [describeSpecs(category, product.specs), HWFormat.fmtValueRank(product)];
+    if (alreadyIn > 0) metaBits.push(alreadyIn > 1 ? `já na build (${alreadyIn}×)` : "já na build");
+    const metaLine = el("div", "pcb-picker-item-meta", metaBits.filter(Boolean).join(" · "));
+    metaLine.title = HWFormat.valueRatioTitle(product);
+    main.appendChild(metaLine);
     row.appendChild(main);
 
     const priceBox = el("div", "pcb-picker-item-price");
-    priceBox.appendChild(el("div", "part-price-usd", HWFormat.fmtUsd(product.price_usd)));
+    const usd = el("div", "part-price-usd", HWFormat.fmtUsd(product.price_usd));
+    const change = HWHistory.badge(product.priceChange);
+    if (change) usd.prepend(change);
+    priceBox.appendChild(usd);
     if (product.price_brl) priceBox.appendChild(el("div", "part-price-brl", HWFormat.fmtBrl(product.price_brl)));
     row.appendChild(priceBox);
 
-    const selectBtn = el("button", "btn btn-primary btn-sm", "Selecionar");
+    // botao neutro: com 40 linhas, 40 botoes verdes tiravam o sentido da cor,
+    // que no resto do app marca o que ja foi escolhido
+    const selectBtn = el("button", `btn btn-sm${alreadyIn > 0 ? " btn-chosen" : ""}`, alreadyIn > 0 ? "Adicionar de novo" : "Escolher");
+    selectBtn.type = "button";
     selectBtn.addEventListener("click", () => addItem(category, product));
     row.appendChild(selectBtn);
     return row;
@@ -639,7 +658,7 @@
 
     if (currentCount >= limit.max) {
       const full = el("div", "empty-state");
-      full.appendChild(el("strong", null, `Limite de ${limit.max} ${meta.label.toLowerCase()} atingido`));
+      full.appendChild(el("strong", null, `Limite de ${limit.max} ${lowerFirst(meta.label)} atingido`));
       full.appendChild(el("div", null, "Remova uma peça desta categoria, na build atual abaixo, para adicionar outra no lugar."));
       container.appendChild(full);
       return;
@@ -652,7 +671,7 @@
     const input = document.createElement("input");
     input.type = "search";
     input.className = "search-input";
-    input.placeholder = `Buscar ${meta.label.toLowerCase()}...`;
+    input.placeholder = `Buscar ${lowerFirst(meta.label)}...`;
     input.value = state.query;
     input.addEventListener(
       "input",
@@ -668,7 +687,7 @@
     const sortSelect = document.createElement("select");
     sortSelect.className = "select-inline";
     [
-      ["value", "Índice de valor"],
+      ["value", "Custo-benefício"],
       ["perf", "Desempenho"],
       ["price-asc", "Menor preço"],
       ["price-desc", "Maior preço"],
@@ -771,7 +790,8 @@
 
     const info = el("div", "part-info");
     info.appendChild(el("div", "part-category", showIndex ? `${meta.label} ${idx + 1}` : meta.label));
-    const link = el("a", "part-name", item.name);
+    const link = el("a", "part-name", HWFormat.displayName(item.name));
+    link.title = item.name;
     link.href = item.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
@@ -811,14 +831,20 @@
       const isMulti = limit.max > 1;
 
       if (items.length === 0) {
-        list.appendChild(el("div", "pcb-current-row pcb-current-row--empty", `${meta.label}: não selecionado`));
+        // linha vazia leva direto para a etapa daquela categoria
+        const empty = el("button", "pcb-current-row pcb-current-row--empty");
+        empty.type = "button";
+        empty.appendChild(el("span", "pcb-empty-label", meta.label));
+        empty.appendChild(el("span", "pcb-empty-action", "Escolher"));
+        empty.addEventListener("click", () => openStepFor(cat));
+        list.appendChild(empty);
         return;
       }
       const hideChange = isMulti && items.length > 1;
       items.forEach((item, idx) => list.appendChild(renderCurrentRow(cat, item, idx, hideChange, items.length > 1)));
 
       if (isMulti && items.length < limit.max) {
-        const addMore = el("button", "btn btn-ghost btn-sm pcb-add-more", `+ Adicionar ${meta.label.toLowerCase()}`);
+        const addMore = el("button", "btn btn-ghost btn-sm pcb-add-more", `+ Adicionar ${lowerFirst(meta.label)}`);
         addMore.addEventListener("click", () => openStepFor(cat));
         list.appendChild(addMore);
       }
@@ -834,9 +860,10 @@
     totals.appendChild(el("span", "total-usd", HWFormat.fmtUsd(totalUsd)));
     if (totalBrl) totals.appendChild(el("span", "total-brl", HWFormat.fmtBrl(totalBrl)));
     totals.appendChild(
-      el("span", "psu-note", `${filledCategories}/${STEP_ORDER.length} categorias preenchidas · ${flatItems.length} peças`)
+      el("span", "pcb-progress", `${filledCategories} de ${STEP_ORDER.length} categorias`)
     );
     container.appendChild(totals);
+    renderMobileBar(totalUsd, filledCategories);
 
     const conflicts = computeConflicts(state.items);
     if (conflicts.length) {
@@ -861,6 +888,29 @@
     resetBtn.addEventListener("click", confirmResetDraft);
     actions.appendChild(resetBtn);
     container.appendChild(actions);
+  }
+
+  /**
+   * Barra fixa no rodape da tela, so no celular (CSS): no celular a build atual
+   * fica abaixo da lista de pecas, e sem a barra o total some enquanto a pessoa
+   * escolhe. "Ver build" rola ate o painel.
+   */
+  function renderMobileBar(totalUsd, filledCategories) {
+    const bar = document.getElementById("pcb-mobile-bar");
+    if (!bar) return;
+    clear(bar);
+    bar.hidden = filledCategories === 0;
+    const info = el("div", "pcb-mobile-bar-info");
+    info.appendChild(el("strong", null, HWFormat.fmtUsd(totalUsd)));
+    info.appendChild(el("span", null, `${filledCategories} de ${STEP_ORDER.length} categorias`));
+    bar.appendChild(info);
+    const go = el("button", "btn btn-sm", "Ver build");
+    go.type = "button";
+    go.addEventListener("click", () => {
+      const panel = document.getElementById("pcb-current-panel");
+      if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    bar.appendChild(go);
   }
 
   /**
@@ -990,11 +1040,12 @@
     }
 
     if (!productsData.total_products) {
-      metaEl.textContent = 'nenhum dado coletado ainda — use o botão "Coletar dados agora" na página Análise';
+      metaEl.textContent = HWFormat.fmtDataMeta(null);
       emptyPanel.hidden = false;
       return;
     }
-    metaEl.textContent = `${productsData.total_products} produtos · coleta de ${HWFormat.fmtDate(productsData.scraped_at)} · fonte: ${productsData.source}`;
+    metaEl.textContent = HWFormat.fmtDataMeta(productsData);
+    await HWHistory.annotate(productsData, DATA_DIR);
 
     const effectiveBenchmarks = HWOverrides.applyBenchmarkOverrides(benchmarks);
     const workingProducts = HWOverrides.applyOverridesToProducts(productsData.products);
