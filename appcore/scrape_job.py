@@ -17,9 +17,12 @@ so fazem sentido dentro de um aplicativo:
 
 import contextlib
 import io
+import json
 import sys
 import threading
 from datetime import datetime, timezone
+
+from . import price_history
 
 MAX_LOG_LINES = 500
 
@@ -69,9 +72,12 @@ class ScrapeJob:
     GET /api/status; o polling la e o unico consumidor.
     """
 
-    def __init__(self, scraper_module, products_path):
+    def __init__(self, scraper_module, products_path, history_path=None):
         self._scraper = scraper_module
         self._products_path = products_path
+        # dados/historico.json: os precos de cada coleta, para a UI mostrar
+        # quanto uma peca subiu ou caiu desde a anterior (ver price_history)
+        self._history_path = history_path
         self._lock = threading.Lock()
         self._cancel = threading.Event()
         self._thread = None
@@ -149,6 +155,7 @@ class ScrapeJob:
             # uma falha de rede custaria os dados antigos tambem.
             self._log("[reiniciar] coletando tudo de novo do zero; os dados atuais só serão substituídos no fim.")
 
+        previous = self._read_previous()
         try:
             with contextlib.redirect_stdout(_LiveLogStream(self._log, sys.stdout)):
                 data = self._scraper.run_scrape(
@@ -156,6 +163,7 @@ class ScrapeJob:
                     output_path=str(self._products_path),
                     should_stop=self._cancel.is_set,
                 )
+            self._record_history(data, previous)
             result = {
                 "total_products": data["total_products"],
                 "counts_by_category": data["counts_by_category"],
@@ -177,3 +185,23 @@ class ScrapeJob:
                     result=result,
                     finished_at=datetime.now(timezone.utc).isoformat(),
                 )
+
+    def _read_previous(self):
+        """products.json de antes da coleta -- semente do historico, se ele ainda nao existir."""
+        if not self._history_path:
+            return None
+        try:
+            with open(self._products_path, encoding="utf-8") as handle:
+                return json.load(handle)
+        except (OSError, ValueError):
+            return None
+
+    def _record_history(self, data, previous):
+        if not self._history_path:
+            return
+        try:
+            price_history.record(self._history_path, data, previous)
+        except OSError as exc:
+            # a coleta em si deu certo; perder o historico desta vez nao deve
+            # transformar o resultado em erro
+            self._log(f"[aviso] não foi possível gravar o histórico de preços: {exc}")

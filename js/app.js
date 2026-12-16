@@ -58,6 +58,14 @@
 
     metaEl.textContent = HWFormat.fmtDataMeta(productsData);
 
+    const changed = await HWHistory.annotate(productsData, DATA_DIR);
+    if (HWHistory.previousAt()) {
+      statusLines.push({
+        text: `Histórico de preços: ${changed} produtos mudaram de preço desde a coleta de ${HWFormat.fmtDate(HWHistory.previousAt())}.`,
+        level: "info",
+      });
+    }
+
     const { added, ignored } = HWOverrides.overrideCounts();
     if (added || ignored) {
       statusLines.push({
@@ -113,7 +121,7 @@
       return;
     }
 
-    const { tops, builds } = HWBuilder.buildAllOptions(scoredByCategory, effectiveBenchmarks);
+    const { tops, builds, candidates } = HWBuilder.buildAllOptions(scoredByCategory, effectiveBenchmarks);
     HWRender.renderTopStrip(topStripEl, tops);
 
     statusLines.push({
@@ -121,7 +129,100 @@
       level: "ok",
     });
     HWRender.renderStatus(statusEl, statusLines);
-    HWRender.renderBuilds(buildsEl, builds, { pricesAt: productsData.scraped_at });
+    initBudget(builds, candidates, (list, budget) =>
+      HWRender.renderBuilds(buildsEl, list, { pricesAt: productsData.scraped_at, budget, candidates })
+    );
+  }
+
+  /* ---------------------------------------------- filtro por orcamento ---- */
+
+  const BUDGET_KEY = "hw-budget-v1";
+
+  function roundTo(value, step) {
+    return Math.max(step, Math.round(value / step) * step);
+  }
+
+  /**
+   * Atalhos de orcamento tirados dos proprios dados (quartis dos totais das
+   * builds possiveis), arredondados a US$ 50: valores fixos como "US$ 500"
+   * podiam nao ter build nenhuma, ou ter todas.
+   */
+  function budgetPresets(candidates) {
+    const totals = candidates.map((b) => b.totalUsd).sort((a, b) => a - b);
+    if (totals.length < 4) return [];
+    const at = (q) => totals[Math.min(totals.length - 1, Math.floor(q * totals.length))];
+    return [...new Set([0.25, 0.5, 0.75].map((q) => roundTo(at(q), 50)))];
+  }
+
+  function initBudget(builds, candidates, draw) {
+    const bar = document.getElementById("budget-bar");
+    const { el, clear } = HWUi;
+    let budget = HWStore.get(BUDGET_KEY, null);
+    if (!(budget > 0)) budget = null;
+
+    const presets = budgetPresets(candidates);
+    const cheapest = candidates.reduce((min, b) => Math.min(min, b.totalUsd), Infinity);
+
+    function apply(value, { fromInput = false } = {}) {
+      budget = value > 0 ? value : null;
+      try {
+        HWStore.set(BUDGET_KEY, budget);
+      } catch (_err) {
+        // sem onde gravar: o filtro vale so ate fechar a pagina
+      }
+      render(fromInput);
+      draw(budget ? HWBuilder.buildsWithinBudget(candidates, budget) : builds, budget);
+    }
+
+    let input;
+    function render(keepInput) {
+      if (keepInput && input) {
+        bar.querySelectorAll(".chip-btn").forEach((b) => {
+          const v = Number(b.dataset.value) || null;
+          b.classList.toggle("active", v === budget);
+          b.setAttribute("aria-pressed", String(v === budget));
+        });
+        return;
+      }
+      clear(bar);
+      bar.appendChild(el("span", "budget-label", "Orçamento"));
+      const chips = el("div", "chip-group");
+      const chip = (label, value) => {
+        const b = el("button", `chip-btn${value === budget ? " active" : ""}`, label);
+        b.type = "button";
+        b.dataset.value = value || "";
+        b.setAttribute("aria-pressed", String(value === budget));
+        b.addEventListener("click", () => apply(value));
+        chips.appendChild(b);
+      };
+      chip("Qualquer valor", null);
+      presets.forEach((v) => chip(`até ${HWFormat.fmtUsd(v).replace(",00", "")}`, v));
+      bar.appendChild(chips);
+
+      const custom = el("label", "budget-custom");
+      custom.appendChild(el("span", null, "até US$"));
+      input = el("input", "budget-input");
+      input.type = "number";
+      input.min = "0";
+      input.step = "50";
+      input.inputMode = "numeric";
+      input.placeholder = "valor";
+      input.setAttribute("aria-label", "Orçamento máximo em dólares");
+      if (budget && !presets.includes(budget)) input.value = budget;
+      input.addEventListener(
+        "input",
+        HWUi.debounce(() => apply(Number(input.value), { fromInput: true }), 350)
+      );
+      custom.appendChild(input);
+      bar.appendChild(custom);
+
+      if (Number.isFinite(cheapest)) {
+        bar.appendChild(el("span", "budget-range", `a build mais barata possível custa ${HWFormat.fmtUsd(cheapest)}`));
+      }
+    }
+
+    bar.hidden = false;
+    apply(budget);
   }
 
   main().catch((err) => {

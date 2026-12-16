@@ -617,7 +617,10 @@
     row.appendChild(main);
 
     const priceBox = el("div", "pcb-picker-item-price");
-    priceBox.appendChild(el("div", "part-price-usd", HWFormat.fmtUsd(product.price_usd)));
+    const usd = el("div", "part-price-usd", HWFormat.fmtUsd(product.price_usd));
+    const change = HWHistory.badge(product.priceChange);
+    if (change) usd.prepend(change);
+    priceBox.appendChild(usd);
     if (product.price_brl) priceBox.appendChild(el("div", "part-price-brl", HWFormat.fmtBrl(product.price_brl)));
     row.appendChild(priceBox);
 
@@ -1042,6 +1045,7 @@
       return;
     }
     metaEl.textContent = HWFormat.fmtDataMeta(productsData);
+    await HWHistory.annotate(productsData, DATA_DIR);
 
     const effectiveBenchmarks = HWOverrides.applyBenchmarkOverrides(benchmarks);
     const workingProducts = HWOverrides.applyOverridesToProducts(productsData.products);

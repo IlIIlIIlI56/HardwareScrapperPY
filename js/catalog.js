@@ -146,7 +146,10 @@
     head.appendChild(left);
 
     const priceBox = el("div", "catalog-item-price");
-    priceBox.appendChild(el("div", "price-usd", HWFormat.fmtUsd(product.price_usd)));
+    const usd = el("div", "price-usd", HWFormat.fmtUsd(product.price_usd));
+    const change = HWHistory.badge(product.priceChange);
+    if (change) usd.prepend(change);
+    priceBox.appendChild(usd);
     if (product.price_brl) priceBox.appendChild(el("div", "price-brl", HWFormat.fmtBrl(product.price_brl)));
     head.appendChild(priceBox);
     item.appendChild(head);
@@ -519,6 +522,7 @@
         loadJson(`${DATA_DIR}/products.json`),
         loadJson(`${DATA_DIR}/benchmarks.json`),
       ]);
+      await HWHistory.annotate(productsData, DATA_DIR);
       HWCat.state.products = productsData.products;
       HWCat.state.benchmarks = benchmarks;
       HWCat.state.meta = productsData;

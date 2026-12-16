@@ -135,6 +135,11 @@ def products_path():
     return data_dir() / "products.json"
 
 
+def history_path():
+    """Precos das ultimas coletas (ver appcore/price_history.py)."""
+    return data_dir() / "historico.json"
+
+
 def benchmarks_path():
     return data_dir() / "benchmarks.json"
 

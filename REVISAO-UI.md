@@ -205,7 +205,15 @@ impresso; o resto da interface fica quieto.
 
 ## Fase 4 — Funcionalidades novas (opcional)
 
-- [ ] **4.1 Filtro por orçamento** — "builds até US$ X" na página Análise.
-- [ ] **4.2 Comparar duas builds** lado a lado (diferença de preço e desempenho por peça).
-- [ ] **4.3 Histórico de preço** — guardar o preço de cada coleta e mostrar "caiu 8% desde a última
-  coleta" nas peças e nas builds.
+- [x] **4.1 Filtro por orçamento** ✅ barra "Orçamento" acima das builds: "Qualquer valor", três
+  atalhos tirados dos próprios dados (quartis dos totais, arredondados a US$ 50) e um campo livre.
+  `builder.js` agora também monta builds ancoradas na melhor peça de cada faixa de preço de cada
+  categoria, então o filtro tem de onde escolher; sem nada que caiba, diz quanto custa a mais
+  barata possível. A escolha fica salva.
+- [x] **4.2 Comparar duas builds** ✅ botão "Comparar" no orçamento principal e em cada linha; com
+  duas marcadas abre a comparação peça por peça (preço e pontos de desempenho de cada peça, que
+  somam a diferença do total) e um resumo em uma frase. Barra no rodapé mostra a seleção.
+- [x] **4.3 Histórico de preço** ✅ `appcore/price_history.py` grava `dados/historico.json` a
+  cada coleta (últimas 12; a primeira coleta usa o products.json anterior como ponto de partida).
+  `js/history.js` mostra "▼ 8%" / "▲ 5%" nas peças, no total das builds, nos destaques por
+  categoria, na Database e na lista da página Build. "Apagar todos os dados" apaga o histórico.

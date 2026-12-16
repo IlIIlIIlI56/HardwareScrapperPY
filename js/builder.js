@@ -320,6 +320,33 @@ function restrictToBuildableSockets(byCategory) {
   byCategory.motherboard = byCategory.motherboard.filter((p) => common.has(p.performance.socket));
 }
 
+/** Duas ancoras diferentes podem convergir para o mesmo conjunto de pecas. */
+function dedupBuilds(list) {
+  const merged = new Map();
+  for (const build of list) {
+    const sig = buildSignature(build);
+    if (merged.has(sig)) {
+      const kept = merged.get(sig);
+      if (!kept.anchorCategories.includes(build.anchorCategory)) kept.anchorCategories.push(build.anchorCategory);
+    } else {
+      merged.set(sig, { ...build, anchorCategories: [...build.anchorCategories] });
+    }
+  }
+  return [...merged.values()];
+}
+
+/**
+ * As melhores builds (por custo-beneficio) que cabem em `maxUsd`, numeradas
+ * de novo a partir de 1. Copias: o mesmo objeto de build aparece com outro
+ * numero sem o filtro.
+ */
+function buildsWithinBudget(candidates, maxUsd, limit = 7) {
+  return candidates
+    .filter((b) => b.totalUsd <= maxUsd)
+    .slice(0, limit)
+    .map((b, i) => ({ ...b, rank: i + 1 }));
+}
+
 /**
  * Ponto de entrada principal: recebe produtos ja pontuados (agrupados por
  * categoria) e a base de benchmarks, devolve a lista final de builds
@@ -345,25 +372,31 @@ function buildAllOptions(byCategory, benchmarks) {
     if (build.complete) rawBuilds.push(scoreBuild(build, normalizers));
   }
 
-  // dedup: duas ancoras diferentes podem convergir para o mesmo conjunto de pecas
-  const merged = new Map();
-  for (const build of rawBuilds) {
-    const sig = buildSignature(build);
-    if (merged.has(sig)) {
-      merged.get(sig).anchorCategories.push(build.anchorCategory);
-    } else {
-      merged.set(sig, build);
-    }
-  }
-
-  const builds = [...merged.values()].sort((a, b) => b.valueIndex - a.valueIndex).slice(0, 7);
+  const builds = dedupBuilds(rawBuilds).sort((a, b) => b.valueIndex - a.valueIndex).slice(0, 7);
   builds.forEach((b, i) => (b.rank = i + 1));
 
-  return { tops, builds, normalizers };
+  // Para o filtro por orcamento: as 6 builds acima partem do TOP de cada
+  // categoria e quase sempre caem na mesma faixa de preco, entao filtrar so
+  // elas por "ate US$ X" deixaria a lista vazia. Aqui cada categoria tambem
+  // ancora uma build na sua melhor peca de CADA faixa de preco (tier) -- da
+  // build de entrada a de ponta -- e o filtro escolhe entre todas.
+  const pool = [...rawBuilds];
+  for (const cat of CATEGORY_ORDER) {
+    for (let tier = 0; tier < TIER_COUNT; tier++) {
+      const anchor = findTopValue(byCategory[cat].filter((p) => p.priceTier === tier));
+      if (!anchor || anchor === tops[cat]) continue;
+      const build = assembleBuild(cat, anchor, byCategory, benchmarks);
+      if (build.complete) pool.push(scoreBuild(build, normalizers));
+    }
+  }
+  const candidates = dedupBuilds(pool).sort((a, b) => b.valueIndex - a.valueIndex);
+
+  return { tops, builds, candidates, normalizers };
 }
 
 window.HWBuilder = {
   buildAllOptions,
+  buildsWithinBudget,
   CATEGORY_ORDER,
   findTopValue,
   assignPriceTiers,
