@@ -9,9 +9,12 @@ então a identidade visual nova — para não refazer CSS duas vezes.
 
 ---
 
-## Fase 1 — Bugs
+## Fase 1 — Bugs ✅
 
-- [ ] **1.1 Lista de peças da página Build ilegível no celular**
+> Concluída. Junto com os itens abaixo: os rótulos das métricas da build ("Total", "Performance",
+> "Índice de valor") saíram da caixa alta e o total não quebra mais no meio ("US$ / 533,00").
+
+- [x] **1.1 Lista de peças da página Build ilegível no celular**
   - Onde: `css/style.css:1430` (`.pcb-picker-item`) e o bloco `@media (max-width: 560px)` em `css/style.css:2611`.
   - Problema: preço e botão "Selecionar" não encolhem; o nome do produto fica numa coluna de ~80px,
     uma palavra por linha.
@@ -19,13 +22,13 @@ então a identidade visual nova — para não refazer CSS duas vezes.
     descem para uma segunda linha alinhada à direita.
   - Pronto quando: em 390px de largura o nome do produto cabe em no máximo 2 linhas.
 
-- [ ] **1.2 Nomes de peças cortados nas builds (celular)**
+- [x] **1.2 Nomes de peças cortados nas builds (celular)**
   - Onde: `css/style.css:2613` — `.part-name, .part-specs { max-width: 20ch; }`.
   - Fazer: remover o `max-width` fixo; deixar o nome quebrar em até 2 linhas
     (`-webkit-line-clamp: 2`) e o preço ficar fixo à direita.
   - Pronto quando: em 390px dá para identificar cada peça da build sem abrir o link.
 
-- [ ] **1.3 Contadores dos filtros de status zerados**
+- [x] **1.3 Contadores dos filtros de status zerados**
   - Onde: `js/catalog.js:453-455` (`renderAll`) e `js/catalog.js:198` (`renderFilters`).
   - Problema: `renderFilters()` desenha `state.counts` antes de `renderList()` → `currentRows()`
     chamar `recompute()`. Aberto fora do app, os chips mostram "Pendentes 0 / Pontuados 0" enquanto o
@@ -33,7 +36,7 @@ então a identidade visual nova — para não refazer CSS duas vezes.
   - Fazer: chamar `HWCat.recompute()` no início de `renderAll()` (antes de `renderFilters()`).
   - Pronto quando: abrindo `catalogo.html` direto no navegador, chips e resumo batem.
 
-- [ ] **1.4 Botões e mensagens duplicados no painel de revisão**
+- [x] **1.4 Botões e mensagens duplicados no painel de revisão**
   - Onde: `js/catalog.js:139` e `:149` (botões do cabeçalho do item) e `js/review.js:249`, `:269`,
     `:278`, `:290` (painel aberto).
   - Problema: com o painel aberto aparecem dois "Fechar", "Ignorar" + "Ignorar item", e
@@ -44,7 +47,7 @@ então a identidade visual nova — para não refazer CSS duas vezes.
   - Pronto quando: o painel aberto tem um único "Fechar", um único "Ignorar item" e nenhuma frase
     repetida.
 
-- [ ] **1.5 Contraste de texto abaixo do mínimo (WCAG AA)**
+- [x] **1.5 Contraste de texto abaixo do mínimo (WCAG AA)**
   - Onde: tokens em `css/style.css` — `--text-faint` (#a1a5aa, contraste 2,48:1 sobre branco) e
     `--text-muted` (#767b81, 4,27:1). `--text-faint` é usado em 25 lugares, incluindo os preços em R$.
   - Fazer: `--text-muted` → ~#646970 (≥ 4,5:1); `--text-faint` só para elementos decorativos —
@@ -52,19 +55,19 @@ então a identidade visual nova — para não refazer CSS duas vezes.
     No escuro, `--text-faint` (#6b7178, 3,74:1) também sobe.
   - Pronto quando: todo texto legível passa 4,5:1 nos dois temas.
 
-- [ ] **1.6 Fontes pequenas demais**
+- [x] **1.6 Fontes pequenas demais**
   - Onde: `css/style.css:508, 935, 989, 1049, 1125, 1184, 1213, 1815, 1832, 2054`
     (`font-size` entre 0,58rem e 0,68rem ≈ 9–11px).
   - Fazer: piso de 0,75rem (12px) para qualquer texto.
   - Pronto quando: `grep "font-size: 0.[56]" css/style.css` não retorna nada.
 
-- [ ] **1.7 Grafia errada dos modelos ("I5-12400F")**
+- [x] **1.7 Grafia errada dos modelos ("I5-12400F")**
   - Onde: `js/ui.js:162` e `:175` — `s.model_key.toUpperCase()`.
   - Fazer: formatar com uma função própria: prefixos Intel em minúsculo (`i3/i5/i7/i9`), o resto em
     maiúsculas ("Ryzen 5 5600", "RTX 4060", "RX 7600").
   - Pronto quando: aparece "i5-12400F" e "Ryzen 7 5700X".
 
-- [ ] **1.8 Textos com erro**
+- [x] **1.8 Textos com erro**
   - "Ignorar os 1 filtrados" → plural correto ("Ignorar 1 item filtrado" / "Ignorar os 12 itens
     filtrados") — `js/catalog.js:312`.
   - "EXTRAIDO DO NOME" → "Extraído do nome", e mostrar `vram_gb: 2` como "VRAM: 2 GB" — `js/review.js`.

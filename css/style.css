@@ -63,8 +63,11 @@
   /* -------- texto -------- */
   --text:        var(--n-900);
   --text-soft:   var(--n-700);
-  --text-muted:  var(--n-500);
-  --text-faint:  var(--n-400);
+  /* muted e faint passam 4,5:1 (WCAG AA) sobre branco, --bg e --bg-inset:
+     os valores antigos da escala (n-500/n-400) davam 4,27:1 e 2,48:1, e
+     faint e usado em preco em R$ e em metadados que a pessoa precisa ler */
+  --text-muted:  #5f646a;
+  --text-faint:  #686d73;
   --text-invert: var(--n-0);
 
   /* -------- acento -------- */
@@ -127,7 +130,7 @@
     --text:        #eceef0;
     --text-soft:   #c3c7cc;
     --text-muted:  #8f959c;
-    --text-faint:  #6b7178;
+    --text-faint:  #858b92;
     --text-invert: var(--n-950);
 
     --accent:       var(--eco-400);
@@ -175,7 +178,7 @@
   --text:        #eceef0;
   --text-soft:   #c3c7cc;
   --text-muted:  #8f959c;
-  --text-faint:  #6b7178;
+  --text-faint:  #858b92;
   --text-invert: var(--n-950);
 
   --accent:       var(--eco-400);
@@ -356,7 +359,7 @@ code, kbd, samp, pre {
 }
 
 .brand-text .brand-sub {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   letter-spacing: 0.02em;
 }
@@ -505,7 +508,7 @@ code, kbd, samp, pre {
 }
 
 .eyebrow {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 660;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -665,7 +668,7 @@ code, kbd, samp, pre {
 }
 
 .chip-count {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
@@ -744,7 +747,7 @@ code, kbd, samp, pre {
 }
 
 .field-hint {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-faint);
   margin-top: 4px;
 }
@@ -834,7 +837,7 @@ code, kbd, samp, pre {
   background: var(--bg-inset);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
-  font-size: 0.745rem;
+  font-size: 0.75rem;
   line-height: 1.6;
   color: var(--text-muted);
   max-height: 190px;
@@ -932,7 +935,7 @@ a.top-chip:hover {
 }
 
 .top-chip-label {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.075em;
   color: var(--accent-text);
@@ -1046,7 +1049,7 @@ a.top-chip:hover {
   background: var(--accent);
   color: var(--accent-on);
   font-weight: 660;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   padding: 4px 11px;
@@ -1107,7 +1110,8 @@ a.top-chip:hover {
 
 .build-metrics {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* o total cresce conforme o valor; as outras duas dividem o resto */
+  grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr);
   gap: 1px;
   background: var(--border-soft);
   border: 1px solid var(--border-soft);
@@ -1122,17 +1126,16 @@ a.top-chip:hover {
 }
 
 .metric-label {
-  font-size: 0.64rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-faint);
-  font-weight: 620;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 560;
 }
 
 .metric-value {
   font-size: 0.94rem;
   font-weight: 650;
   margin-top: 1px;
+  white-space: nowrap; /* "US$ 1.068,00" nao quebra no meio */
 }
 
 .metric-value.accent {
@@ -1171,6 +1174,7 @@ a.top-chip:hover {
   align-items: center;
   gap: 10px;
   min-width: 0;
+  flex: 1;
 }
 
 .part-info {
@@ -1181,7 +1185,7 @@ a.top-chip:hover {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-faint);
@@ -1191,26 +1195,29 @@ a.top-chip:hover {
 .part-name {
   font-size: 0.845rem;
   line-height: 1.35;
-  white-space: nowrap;
+  /* ate duas linhas: uma linha so cortava quase todo nome de peca no
+     celular e nas colunas estreitas das builds alternativas */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 42ch;
+  overflow-wrap: anywhere;
 }
 
 .part-specs {
-  font-size: 0.71rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   margin-top: 1px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 42ch;
   font-variant-numeric: tabular-nums;
 }
 
 .part-manual-tag {
   display: inline-block;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   color: var(--accent-text);
   background: var(--accent-soft);
   border: 1px solid var(--accent-line);
@@ -1231,7 +1238,7 @@ a.top-chip:hover {
 
 .part-price-brl {
   color: var(--text-faint);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .build-footer {
@@ -1368,7 +1375,7 @@ a.top-chip:hover {
   border-radius: 50%;
   background: var(--bg-inset);
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -1797,7 +1804,7 @@ a.top-chip:hover {
 
 .catalog-item-price .price-brl {
   color: var(--text-faint);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
 }
 
 .catalog-actions {
@@ -1812,7 +1819,7 @@ a.top-chip:hover {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.655rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.055em;
   font-weight: 680;
@@ -1829,7 +1836,7 @@ a.top-chip:hover {
 .cat-badge {
   display: inline-flex;
   align-items: center;
-  font-size: 0.655rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.055em;
   font-weight: 620;
@@ -1843,12 +1850,19 @@ a.top-chip:hover {
 .spec-tags {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
   margin-top: 7px;
 }
 
+.spec-tags-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
 .spec-tag {
-  font-size: 0.715rem;
+  font-size: 0.75rem;
   background: var(--bg-inset);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-xs);
@@ -2051,7 +2065,7 @@ a.top-chip:hover {
 
 .bench-table th {
   text-align: left;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   font-weight: 660;
@@ -2116,7 +2130,7 @@ a.top-chip:hover {
 .origin-tag {
   display: inline-flex;
   align-items: center;
-  font-size: 0.635rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-weight: 660;
@@ -2160,7 +2174,7 @@ a.top-chip:hover {
 }
 
 .tuning-group .tuning-note {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-faint);
   margin: 0 0 10px;
   line-height: 1.45;
@@ -2351,7 +2365,7 @@ a.top-chip:hover {
   width: 100%;
   margin-top: 10px;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   line-height: 1.5;
   color: var(--text);
   background: var(--bg-inset);
@@ -2473,7 +2487,7 @@ a.top-chip:hover {
 }
 
 .diff-tag {
-  font-size: 0.63rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-weight: 680;
@@ -2610,7 +2624,10 @@ a.top-chip:hover {
 
 @media (max-width: 560px) {
   body { font-size: 14.5px; }
-  .part-name, .part-specs { max-width: 20ch; }
+  /* lista de pecas da Build: nome na linha inteira, preco e botao embaixo */
+  .pcb-picker-item            { flex-wrap: wrap; row-gap: 8px; }
+  .pcb-picker-item-main       { flex: 1 1 calc(100% - 52px); }
+  .pcb-picker-item-price      { margin-left: auto; }
   .catalog-item-head  { flex-direction: column; }
   .catalog-item-price { text-align: left; }
   .brand-row      { align-items: flex-start; }

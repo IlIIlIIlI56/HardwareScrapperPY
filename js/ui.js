@@ -136,6 +136,31 @@
     "80+ titanium": "80+ Titanium",
   };
 
+  // palavras de linha de produto que se escrevem com so a inicial maiuscula;
+  // o resto do modelo (RTX, RX, 5700X, 12400F) vai em maiusculas
+  const MODEL_WORDS = {
+    ryzen: "Ryzen", athlon: "Athlon", threadripper: "Threadripper", core: "Core",
+    ultra: "Ultra", pentium: "Pentium", celeron: "Celeron", xeon: "Xeon",
+    arc: "Arc", ti: "Ti", super: "Super",
+  };
+
+  /**
+   * Grafia oficial de um model_key normalizado: "i5-12400f" -> "i5-12400F",
+   * "ryzen 7 5700x" -> "Ryzen 7 5700X", "rtx 4060 ti" -> "RTX 4060 Ti".
+   * Um toUpperCase() puro escrevia "I5-12400F".
+   */
+  function fmtModel(key) {
+    return String(key)
+      .split(/\s+/)
+      .map((w) => {
+        const lw = w.toLowerCase();
+        if (MODEL_WORDS[lw]) return MODEL_WORDS[lw];
+        if (/^i[3579]-/.test(lw)) return "i" + lw.slice(1).toUpperCase();
+        return w.toUpperCase();
+      })
+      .join(" ");
+  }
+
   const INTERFACE_SHORT = {
     hdd: "HDD",
     sata_ssd: "SSD SATA",
@@ -159,7 +184,7 @@
     const s = specs || {};
     const parts = [];
     if (category === "cpu") {
-      if (s.model_key) parts.push(s.model_key.toUpperCase());
+      if (s.model_key) parts.push(fmtModel(s.model_key));
       if (s.socket) parts.push(s.socket);
     } else if (category === "motherboard") {
       if (s.chipset) parts.push(s.chipset);
@@ -172,7 +197,7 @@
       if (s.cas_latency) parts.push(`CL${s.cas_latency}`);
       if (s.form_factor === "SODIMM") parts.push("SO-DIMM");
     } else if (category === "gpu") {
-      if (s.model_key) parts.push(s.model_key.toUpperCase());
+      if (s.model_key) parts.push(fmtModel(s.model_key));
       if (s.vram_gb) parts.push(`${s.vram_gb}GB`);
     } else if (category === "psu") {
       if (s.wattage) parts.push(`${s.wattage}W`);
@@ -187,11 +212,41 @@
     return parts.filter(Boolean).join(" · ");
   }
 
-  /** Lista `chave: valor` das specs cruas -- usada na revisao, para depurar o regex. */
+  // nomes legiveis para as chaves que o scraper grava em `specs`
+  const SPEC_LABELS = {
+    brand: "Marca",
+    model_key: "Modelo",
+    socket: "Soquete",
+    chipset: "Chipset",
+    form_factor: "Formato",
+    capacity_gb: "Capacidade",
+    ddr_gen: "Tipo",
+    speed_mhz: "Velocidade",
+    cas_latency: "Latência",
+    vram_gb: "VRAM",
+    wattage: "Potência",
+    efficiency: "Eficiência",
+    modular: "Modular",
+    interface: "Interface",
+  };
+
+  function fmtSpecValue(key, v) {
+    if (v === true) return "sim";
+    if (v === false) return "não";
+    if (key === "capacity_gb" || key === "vram_gb") return `${v} GB`;
+    if (key === "speed_mhz") return `${v} MHz`;
+    if (key === "wattage") return `${v} W`;
+    if (key === "cas_latency") return `CL${v}`;
+    if (key === "model_key") return fmtModel(v);
+    if (key === "interface") return INTERFACE_SHORT[v] || v;
+    return v;
+  }
+
+  /** Lista `Rotulo: valor` das specs cruas -- usada na revisao, para ver o que a leitura do nome achou. */
   function specSummary(specs) {
     return Object.entries(specs || {})
       .filter(([, v]) => v !== null && v !== undefined && v !== "")
-      .map(([k, v]) => `${k}: ${v}`);
+      .map(([k, v]) => `${SPEC_LABELS[k] || k}: ${fmtSpecValue(k, v)}`);
   }
 
   // ----------------------------------------------------------------- toasts --
@@ -601,6 +656,7 @@
     thumb,
     describeSpecs,
     specSummary,
+    fmtModel,
     fmtCapacity,
     toast,
     openModal,

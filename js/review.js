@@ -254,7 +254,7 @@
     const raw = HWUi.specSummary(product.specs);
     if (raw.length) {
       const tags = el("div", "spec-tags");
-      tags.appendChild(el("span", "eyebrow", "extraido do nome:"));
+      tags.appendChild(el("span", "spec-tags-label", "Lido do nome do anúncio:"));
       raw.forEach((t) => tags.appendChild(el("span", "spec-tag", t)));
       panel.appendChild(tags);
     }
@@ -341,7 +341,12 @@
         currentSpecs = edited;
       } else {
         preview.className = "review-preview fail";
-        previewText.textContent = probe.reason;
+        // o motivo inicial ja aparece no topo do painel; repeti-lo aqui fazia a
+        // mesma frase aparecer duas vezes antes de a pessoa digitar qualquer coisa
+        previewText.textContent =
+          probe.reason === reason.text
+            ? "Ainda não pontua. Complete os campos acima."
+            : `Ainda não pontua: ${probe.reason}`;
         addBtn.disabled = true;
         currentSpecs = null;
       }

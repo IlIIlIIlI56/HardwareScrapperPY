@@ -132,20 +132,20 @@
     item.appendChild(head);
 
     /* --- acoes --- */
+    // com o painel de revisao aberto, os botoes ficam so nele: aqui em cima
+    // apareciam um segundo "Fechar", um "Ignorar" ao lado do "Ignorar item" e
+    // um "Desfazer" ao lado do "Desfazer decisao"
     const actions = el("div", "catalog-actions");
-    const reviewBtn = el(
-      "button",
-      "btn btn-sm",
-      isOpen ? "Fechar" : status === "pending" ? "Revisar item" : "Corrigir specs"
-    );
-    reviewBtn.addEventListener("click", () => {
-      if (isOpen) HWCat.state.expanded.delete(product.url);
-      else HWCat.state.expanded.add(product.url);
-      HWCat.emit("expand");
-    });
-    actions.appendChild(reviewBtn);
+    if (!isOpen) {
+      const reviewBtn = el("button", "btn btn-sm", status === "pending" ? "Revisar item" : "Corrigir specs");
+      reviewBtn.addEventListener("click", () => {
+        HWCat.state.expanded.add(product.url);
+        HWCat.emit("expand");
+      });
+      actions.appendChild(reviewBtn);
+    }
 
-    if (status !== "ignored") {
+    if (!isOpen && status !== "ignored") {
       const ignoreBtn = el("button", "btn btn-sm btn-ghost", "Ignorar");
       ignoreBtn.addEventListener("click", () => {
         try {
@@ -160,12 +160,14 @@
 
     const record = HWOverrides.getOverrideRecord(product.url);
     if (record) {
-      const undo = el("button", "btn btn-sm btn-danger-ghost", "Desfazer");
-      undo.addEventListener("click", () => {
-        HWOverrides.clearOverride(product.url);
-        HWCat.refresh();
-      });
-      actions.appendChild(undo);
+      if (!isOpen) {
+        const undo = el("button", "btn btn-sm btn-danger-ghost", "Desfazer");
+        undo.addEventListener("click", () => {
+          HWOverrides.clearOverride(product.url);
+          HWCat.refresh();
+        });
+        actions.appendChild(undo);
+      }
       actions.appendChild(
         el(
           "span",
@@ -309,10 +311,10 @@
     const urls = rows.map((r) => r.product.url);
     const withDecision = rows.filter((r) => HWOverrides.getOverrideRecord(r.product.url)).length;
 
-    const ignoreAll = el("button", "btn btn-sm btn-ghost", `Ignorar os ${rows.length} filtrados`);
+    const ignoreAll = el("button", "btn btn-sm btn-ghost", rows.length === 1 ? "Ignorar 1 item filtrado" : `Ignorar os ${rows.length} itens filtrados`);
     ignoreAll.addEventListener("click", () => {
       openModal({
-        title: `Ignorar ${rows.length} itens?`,
+        title: rows.length === 1 ? "Ignorar 1 item?" : `Ignorar ${rows.length} itens?`,
         subtitle: "Vale só para os itens que o filtro atual está mostrando.",
         render: (body) => {
           body.appendChild(el("p", null, "Eles saem do cálculo de builds até você desfazer. Dá para reverter item a item ou em lote depois."));
@@ -320,13 +322,13 @@
         actions: [
           { label: "Cancelar", className: "btn-ghost", onClick: (close) => close() },
           {
-            label: "Ignorar todos",
+            label: rows.length === 1 ? "Ignorar item" : "Ignorar todos",
             className: "btn-primary",
             onClick: (close) => {
               try {
                 const n = HWOverrides.setOverridesBulk(urls, "ignored");
                 close();
-                toast("Itens ignorados", `${n} itens saiu(ram) do cálculo.`, "ok");
+                toast("Itens ignorados", n === 1 ? "1 item saiu do cálculo." : `${n} itens saíram do cálculo.`, "ok");
                 HWCat.refresh();
               } catch (err) {
                 toast("Não foi possível salvar", err.message, "error", 9000);
@@ -446,6 +448,10 @@
   }
 
   function renderAll() {
+    // antes de qualquer desenho: os chips de status (renderFilters) leem
+    // state.counts, que so e atualizado por recompute(). Sem isto, na primeira
+    // pintura os chips mostravam 0 enquanto o resumo da lista ja estava certo.
+    HWCat.recompute();
     renderTabs();
     document.getElementById("tab-products").hidden = activeTab !== "products";
     document.getElementById("tab-benchmarks").hidden = activeTab !== "benchmarks";
