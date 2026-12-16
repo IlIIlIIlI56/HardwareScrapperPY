@@ -48,8 +48,8 @@ android {
         applicationId = "com.eemovel.hardwarescrapper"
         minSdk = 24
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.3.0"
+        versionCode = 10
+        versionName = "1.3.1"
 
         ndk {
             // Python 3.14 do Chaquopy so existe para estes dois -- armeabi-v7a
