@@ -78,42 +78,42 @@ então a identidade visual nova — para não refazer CSS duas vezes.
 
 ### Análise (`index.html`, `js/render.js`)
 
-- [ ] **2.1 Resultado primeiro, coleta depois**
+- [x] **2.1 Resultado primeiro, coleta depois**
   - Onde: `index.html:72` (painel "Coleta de dados" é o primeiro da página).
   - Fazer: quando já existe base coletada, a coleta vira uma linha discreta no cabeçalho
     ("Preços de 15/12, 21:40 · Atualizar preços"); o painel grande só aparece sem dados ou durante a
     coleta. A melhor build passa a ser o primeiro conteúdo da página.
   - Pronto quando: em 1366×900 a build #1 aparece sem rolar.
 
-- [ ] **2.2 "Valor" dos itens TOP com escalas incomparáveis**
+- [x] **2.2 "Valor" dos itens TOP com escalas incomparáveis**
   - Onde: `js/render.js:168` (`valor ${fmtScore(top.valueRatio)}`) e `js/pc-builder.js:601`.
   - Problema: lado a lado aparecem "valor 217,7" (CPU), "0,236" (placa-mãe), "13,4" (fonte).
   - Fazer: exibir uma medida relativa dentro da categoria — percentil ("melhor que 92% dos
     processadores") ou índice 0–100 normalizado pelo melhor item da categoria. O número bruto pode
     ir para um `title`/tooltip.
 
-- [ ] **2.3 Dar contexto ao "Índice de valor" da build**
+- [x] **2.3 Dar contexto ao "Índice de valor" da build**
   - Onde: métricas do card em `js/render.js` (`.build-metrics`).
   - Fazer: trocar "0,098" por algo que se lê sozinho — p.ex. "Desempenho por US$ 100: 9,8" e
     "+5% sobre a build #2".
 
-- [ ] **2.4 Tirar redundâncias do card de build**
+- [x] **2.4 Tirar redundâncias do card de build**
   - Onde: `js/render.js:77` (selo "Melhor custo-benefício geral") e `:83` (`#1`).
   - Fazer: na build #1 fica só o selo; o `#N` aparece nas demais.
   - Remover o prefixo de categoria do nome exibido ("Processador AMD Ryzen 5…" → "AMD Ryzen 5…",
     "Placa Mãe ASUS…" → "ASUS…"), já que a categoria aparece no rótulo. Ajuda direto no item 1.2.
     Fazer isso numa função de exibição em `js/format.js`, sem mexer no dado salvo.
 
-- [ ] **2.5 Builds alternativas em lista comparável**
+- [x] **2.5 Builds alternativas em lista comparável**
   - Onde: `.builds-grid` (3 colunas que cortam nomes no desktop).
   - Fazer: lista de linhas compactas (âncora, total, desempenho, valor) que expandem para mostrar as
     peças; ordenável por preço total e por valor.
 
-- [ ] **2.6 Faixa de itens TOP sem item órfão**
+- [x] **2.6 Faixa de itens TOP sem item órfão**
   - Onde: `.top-strip` — 6 itens em 5 colunas deixam o 6º sozinho na segunda linha.
   - Fazer: grid de 3×2 (ou 6 colunas em telas largas).
 
-- [ ] **2.7 "Pipeline de análise" e "Metodologia" recolhidos**
+- [x] **2.7 "Pipeline de análise" e "Metodologia" recolhidos**
   - Onde: `index.html:110-130`.
   - Fazer: um `<details>` "Como as builds são calculadas", fechado por padrão.
 
@@ -154,17 +154,17 @@ então a identidade visual nova — para não refazer CSS duas vezes.
 
 ### Geral (as três páginas)
 
-- [ ] **2.14 Botão "apagar tudo" fora do cabeçalho**
+- [x] **2.14 Botão "apagar tudo" fora do cabeçalho**
   - Onde: `#reset-all-btn` em `index.html`, `catalogo.html`, `build.html`; lógica em
     `js/app-chrome.js:41`.
   - Fazer: mover para o rodapé (ou aba "Backup e exportação"), como botão de texto vermelho; não
     deixar ação destrutiva com o mesmo peso visual do botão de tema.
 
-- [ ] **2.15 Identidade fixa no cabeçalho**
+- [x] **2.15 Identidade fixa no cabeçalho**
   - Onde: bloco `.brand` das três páginas — título e ícone mudam por página.
   - Fazer: nome e ícone do app fixos; a página atual é indicada só pela navegação.
 
-- [ ] **2.16 Cabeçalho comum num só lugar**
+- [x] **2.16 Cabeçalho comum num só lugar**
   - Onde: o cabeçalho e o rodapé estão copiados nas três páginas HTML.
   - Fazer: gerar cabeçalho/rodapé por JS (`js/app-chrome.js` já existe) para que as próximas
     mudanças sejam feitas uma vez só.

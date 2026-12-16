@@ -489,7 +489,7 @@
       HWCat.state.products = productsData.products;
       HWCat.state.benchmarks = benchmarks;
       HWCat.state.meta = productsData;
-      metaEl.textContent = `${productsData.total_products} produtos · coleta de ${HWFormat.fmtDate(productsData.scraped_at)} · fonte: ${productsData.source}`;
+      metaEl.textContent = HWFormat.fmtDataMeta(productsData);
     } catch (err) {
       metaEl.textContent = `Erro ao carregar dados: ${err.message}`;
       const list = document.getElementById("catalog-list");

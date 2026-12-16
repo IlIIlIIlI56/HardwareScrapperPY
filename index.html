@@ -23,129 +23,68 @@
   <script src="js/app-bridge.js"></script>
   <script src="js/theme.js"></script>
 </head>
-<body>
-  <header class="site-header">
-    <div class="header-inner">
-      <div class="brand-row">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
-              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
-            </svg>
-          </span>
-          <div class="brand-text">
-            <h1>Builds de Custo-Benefício</h1>
-            <div class="brand-sub">Comprasparaguai · Informática</div>
-          </div>
-        </div>
-        <div class="header-actions">
-          <nav class="site-nav" aria-label="Seções">
-            <a href="index.html" class="active">Análise</a>
-            <a href="catalogo.html">Database</a>
-            <a href="build.html">Build</a>
-          </nav>
-          <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Alternar tema">
-            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
-            </svg>
-            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="4"/>
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-            </svg>
-          </button>
-          <button id="reset-all-btn" class="theme-toggle reset-all-btn" type="button" aria-label="Resetar todos os dados" hidden>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-      <p class="subtitle">
-        Montagem automática de PCs a partir dos preços da categoria Informática da
-        <a href="https://www.comprasparaguai.com.br/informatica/" target="_blank" rel="noopener noreferrer">comprasparaguai.com.br</a>,
-        cruzados com uma base de performance de CPU/GPU. Toda a análise é feita por código.
-      </p>
-      <p class="data-meta" id="data-meta">carregando metadados...</p>
-    </div>
-  </header>
+<body data-page="analise">
+  <header class="site-header" id="site-header"></header>
+  <script src="js/layout.js"></script>
 
   <main class="container">
-    <section class="panel" id="scrape-panel">
-      <h2>Coleta de dados</h2>
+    <!-- aparece sozinho quando ainda nao ha dados, durante a coleta e quando ela
+         termina com erro; com dados, a coleta e so o botao "Atualizar preços"
+         no cabecalho (ver js/scrape-control.js) -->
+    <section class="panel" id="scrape-panel" hidden>
+      <h2>Coleta de preços</h2>
       <p class="panel-hint">
-        A coleta percorre as seis categorias de componentes no site de origem e reescreve
-        <code>dados/products.json</code>. São algumas centenas de requisições com um pequeno intervalo
-        entre páginas — leva alguns minutos, e dá para cancelar no meio sem perder a base atual.
+        Busca os preços das seis categorias de peças no Comprasparaguai. Leva alguns minutos e
+        dá para cancelar no meio sem perder os dados atuais.
       </p>
       <div class="scrape-control">
-        <button id="scrape-btn" class="btn btn-primary">Coletar dados agora</button>
+        <button id="scrape-btn" class="btn btn-primary">Coletar preços agora</button>
         <button id="scrape-cancel" class="btn btn-ghost" hidden>Cancelar</button>
         <span id="scrape-indicator" class="scrape-indicator"></span>
       </div>
       <pre id="scrape-log" class="scrape-log" hidden></pre>
       <div id="scrape-outside-app" class="scrape-help" hidden>
         <p>
-          Esta página está aberta fora do aplicativo, então não há um processo Python para raspar os
-          preços — a coleta só funciona pela janela do app. Os dados que já estão em
-          <code>dados/</code> continuam sendo exibidos normalmente.
+          Esta página está aberta fora do aplicativo, então não dá para coletar preços daqui. Os
+          dados que já estão em <code>dados/</code> continuam aparecendo normalmente.
         </p>
       </div>
     </section>
 
     <section class="panel">
-      <h2>Item TOP Custo-Benefício por categoria</h2>
-      <p class="panel-hint">
-        Maior índice desempenho/preço de cada categoria, descartando o quartil de desempenho mais
-        fraco — cada um deles vira a âncora de uma build abaixo.
-      </p>
-      <div id="top-strip" class="top-strip"></div>
-    </section>
-
-    <section class="panel">
       <h2>Builds recomendadas</h2>
       <p class="panel-hint">
-        Cada build parte de um item TOP; as outras 5 peças são escolhidas automaticamente por
-        compatibilidade (soquete, tipo de memória, wattagem de fonte) e faixa de preço equivalente.
-        A build com melhor índice de valor geral fica destacada no topo.
+        Cada build parte da peça de melhor custo-benefício de uma categoria e completa as outras
+        cinco com peças compatíveis da mesma faixa de preço.
       </p>
       <div id="builds-container" class="builds-container"></div>
     </section>
 
     <section class="panel">
-      <h2>Pipeline de análise</h2>
-      <div id="status-panel" class="status-panel"></div>
+      <h2>Melhor custo-benefício por categoria</h2>
+      <p class="panel-hint">Cada uma destas peças é o ponto de partida de uma das builds acima.</p>
+      <div id="top-strip" class="top-strip"></div>
     </section>
 
-    <section class="panel methodology">
-      <h2>Metodologia</h2>
-      <ul>
-        <li><strong>Coleta:</strong> <code>scraper/scrape_comprasparaguai.py</code> percorre as páginas de Processador, Placa-Mãe, Memória RAM, Placa de Vídeo, Fonte e HD/SSD e salva em <code>dados/products.json</code>.</li>
-        <li><strong>Especificações:</strong> extraídas por regex do nome de cada produto (soquete, chipset, capacidade, velocidade, wattagem, selo 80 PLUS, interface de armazenamento).</li>
-        <li><strong>Performance de CPU/GPU:</strong> casada com a base curada em <code>dados/benchmarks.json</code> — por chave exata, por apelido cadastrado por você, ou por similaridade textual (que só aceita o par quando os números do modelo e os sufixos tipo Ti/XT/F são idênticos).</li>
-        <li><strong>Performance de RAM:</strong> capacidade x velocidade (MT/s, comparável entre gerações DDR2-5) x um fator de latência real, calculado a partir do CAS Latency quando o anúncio informa (CL convertido para nanossegundos).</li>
-        <li><strong>Performance de Fonte/Armazenamento/Placa-Mãe:</strong> fórmula sobre as specs extraídas (wattagem x eficiência, capacidade x interface, tier de chipset).</li>
-        <li><strong>TOP Custo-Benefício:</strong> maior índice desempenho/preço de cada categoria, ignorando o quartil mais fraco — para não eleger sempre a peça mais fraca e mais barata.</li>
-        <li><strong>Montagem:</strong> a partir de cada peça TOP, as demais são escolhidas pelo melhor índice de valor entre as opções compatíveis e de faixa de preço equivalente.</li>
-        <li><strong>RAM x Plataforma:</strong> além do tipo de memória, a escolha considera a velocidade que o CPU+placa-mãe realmente aproveitam (<code>max_ram_mhz</code>) — um kit muito mais rápido do que a plataforma suporta tem o score reduzido, para não pagar por MHz que ficam sem uso.</li>
-        <li><strong>Itens não Pontuados:</strong> produtos sem specs suficientes ficam de fora automaticamente, mas podem ser revisados na página <a href="catalogo.html">Database</a> e reincluídos no cálculo.</li>
+    <details class="panel how-it-works">
+      <summary>Como as builds são calculadas</summary>
+      <ul class="methodology">
+        <li><strong>Coleta:</strong> o app percorre as páginas de Processador, Placa-Mãe, Memória RAM, Placa de Vídeo, Fonte e HD/SSD do Comprasparaguai.</li>
+        <li><strong>Especificações:</strong> lidas do nome de cada anúncio (soquete, chipset, capacidade, velocidade, potência, selo 80 PLUS, tipo de armazenamento).</li>
+        <li><strong>Desempenho de processador e placa de vídeo:</strong> vem de uma base de benchmarks curada. O modelo do anúncio é casado com a base pelo nome exato, por um apelido cadastrado por você ou por semelhança — que só vale quando os números do modelo e sufixos como Ti/XT/F são idênticos.</li>
+        <li><strong>Desempenho de memória:</strong> capacidade × velocidade × latência real (calculada a partir do CL, quando o anúncio informa).</li>
+        <li><strong>Fonte, armazenamento e placa-mãe:</strong> fórmula sobre as especificações (potência × eficiência, capacidade × tipo, nível do chipset).</li>
+        <li><strong>Melhor custo-benefício:</strong> maior desempenho por dólar de cada categoria, ignorando o quarto mais fraco — para não eleger sempre a peça mais fraca e mais barata.</li>
+        <li><strong>Montagem:</strong> a partir de cada peça de destaque, as outras são as de melhor custo-benefício entre as compatíveis e de faixa de preço parecida.</li>
+        <li><strong>Memória × plataforma:</strong> um kit bem mais rápido do que o processador e a placa-mãe aproveitam perde pontos, para não pagar por velocidade que fica sem uso.</li>
+        <li><strong>Peças sem dados suficientes</strong> ficam de fora, mas podem ser corrigidas na <a href="catalogo.html">Database</a> e voltar para o cálculo.</li>
       </ul>
-    </section>
+      <h3>Última análise</h3>
+      <div id="status-panel" class="status-panel"></div>
+    </details>
   </main>
 
-  <footer class="site-footer">
-    <p>
-      Aplicativo portátil: tudo o que você coleta e cura fica em <code>dados/</code>, ao lado do
-      executável — copiar a pasta leva os dados junto. A análise roda inteira nesta máquina, sobre
-      os arquivos já baixados; o app só acessa a internet durante a coleta e ao procurar uma nova
-      versão.
-    </p>
-    <p class="footer-actions">
-      <button id="open-data-folder" class="btn btn-ghost btn-sm" type="button" hidden>Abrir pasta de Dados</button>
-      <span id="app-version" class="footer-version"></span>
-      <button id="check-update" class="btn btn-ghost btn-sm" type="button" hidden>Buscar atualizações</button>
-    </p>
-  </footer>
+  <footer class="site-footer" id="site-footer"></footer>
 
   <script src="js/format.js"></script>
   <script src="js/ui.js"></script>

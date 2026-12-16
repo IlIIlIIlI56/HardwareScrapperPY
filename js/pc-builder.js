@@ -990,11 +990,11 @@
     }
 
     if (!productsData.total_products) {
-      metaEl.textContent = 'nenhum dado coletado ainda — use o botão "Coletar dados agora" na página Análise';
+      metaEl.textContent = HWFormat.fmtDataMeta(null);
       emptyPanel.hidden = false;
       return;
     }
-    metaEl.textContent = `${productsData.total_products} produtos · coleta de ${HWFormat.fmtDate(productsData.scraped_at)} · fonte: ${productsData.source}`;
+    metaEl.textContent = HWFormat.fmtDataMeta(productsData);
 
     const effectiveBenchmarks = HWOverrides.applyBenchmarkOverrides(benchmarks);
     const workingProducts = HWOverrides.applyOverridesToProducts(productsData.products);

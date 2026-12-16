@@ -36,6 +36,7 @@
     row.href = item.url;
     row.target = "_blank";
     row.rel = "noopener noreferrer";
+    row.title = item.name;
 
     const left = el("div", "part-left");
     left.appendChild(thumb(item, "thumb--sm"));
@@ -44,7 +45,8 @@
     const categoryLine = el("div", "part-category", meta.label);
     if (item.manuallyAdded) categoryLine.appendChild(el("span", "part-manual-tag", "revisado"));
     info.appendChild(categoryLine);
-    info.appendChild(el("div", "part-name", item.name));
+    // a categoria ja esta na linha de cima: o nome sai sem o prefixo repetido
+    info.appendChild(el("div", "part-name", HWFormat.displayName(item.name)));
 
     // as specs relevantes ficam visiveis na linha da peca: sem elas, comparar
     // duas builds exigia abrir os seis anuncios de cada uma numa aba nova.
@@ -62,87 +64,172 @@
     return row;
   }
 
-  function metric(label, value, accent) {
+  function metric(label, value, extra) {
     const box = el("div", "metric");
     box.appendChild(el("div", "metric-label", label));
-    box.appendChild(el("div", `metric-value${accent ? " accent" : ""}`, value));
+    box.appendChild(el("div", "metric-value", value));
+    if (extra) box.appendChild(el("div", "metric-extra", extra));
     return box;
   }
 
-  function renderBuildCard(build, options = {}) {
-    const { highlight = false } = options;
-    const card = el("article", `build-card${highlight ? " build-card--best" : ""}`);
+  /**
+   * "Indice de valor 0,098" nao dizia nada a quem le. Desempenho por US$ 100
+   * e o mesmo numero numa escala que da para imaginar, e a comparacao com a
+   * melhor build diz se a diferenca importa.
+   */
+  function perHundred(build) {
+    return (build.valueIndex * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  }
 
-    if (highlight) {
-      const badge = elHtml("div", "best-badge", icon("award"));
-      badge.appendChild(document.createTextNode("Melhor custo-benefício geral"));
-      card.appendChild(badge);
-    }
+  function pctDiff(a, b) {
+    return Math.round((a / b - 1) * 100);
+  }
+
+  function buildTitle(build) {
+    const anchorLabels = build.anchorCategories.map((c) => CATEGORY_META[c].label).join(" + ");
+    return `Ancorada em ${anchorLabels}`;
+  }
+
+  function buildSubtitle(build) {
+    return [build.ramType ? `Plataforma ${build.ramType}` : null, `fonte de ${build.minWattage}W ou mais`]
+      .filter(Boolean)
+      .join(" · ");
+  }
+
+  function partsList(build) {
+    const list = el("div", "parts-list");
+    HWBuilder.CATEGORY_ORDER.forEach((cat) => list.appendChild(renderPartRow(cat, build.items[cat])));
+    return list;
+  }
+
+  function notesBox(build) {
+    if (!build.notes || !build.notes.length) return null;
+    const box = el("div", "build-notes");
+    build.notes.forEach((n) => {
+      const note = elHtml("div", "build-note", icon("alert"));
+      note.appendChild(el("span", null, n));
+      box.appendChild(note);
+    });
+    return box;
+  }
+
+  function renderBestCard(best, runnerUp) {
+    const card = el("article", "build-card build-card--best");
+
+    const badge = elHtml("div", "best-badge", icon("award"));
+    badge.appendChild(document.createTextNode("Melhor custo-benefício geral"));
+    card.appendChild(badge);
 
     const header = el("div", "build-header");
-    header.appendChild(el("div", "build-rank", `#${build.rank}`));
     const titleWrap = el("div", "build-title-wrap");
-    const anchorLabels = build.anchorCategories.map((c) => CATEGORY_META[c].label).join(" + ");
-    titleWrap.appendChild(el("h3", "build-title", `Ancorada em ${anchorLabels}`));
-    titleWrap.appendChild(
-      el("div", "build-subtitle", `Fonte recomendada: ${build.minWattage}W+${build.ramType ? ` · plataforma ${build.ramType}` : ""}`)
-    );
+    titleWrap.appendChild(el("h3", "build-title", buildTitle(best)));
+    titleWrap.appendChild(el("div", "build-subtitle", buildSubtitle(best)));
     header.appendChild(titleWrap);
     card.appendChild(header);
 
     const metrics = el("div", "build-metrics");
-    metrics.appendChild(metric("Total", HWFormat.fmtUsd(build.totalUsd)));
-    metrics.appendChild(metric("Performance", HWFormat.fmtScore(build.performanceIndex)));
-    metrics.appendChild(metric("Índice de valor", HWFormat.fmtScore(build.valueIndex), true));
+    metrics.appendChild(metric("Total", HWFormat.fmtUsd(best.totalUsd), best.totalBrl ? HWFormat.fmtBrl(best.totalBrl) : null));
+    metrics.appendChild(metric("Desempenho", HWFormat.fmtScore(best.performanceIndex)));
+    metrics.appendChild(metric("Desempenho por US$ 100", perHundred(best)));
     card.appendChild(metrics);
 
-    const partsList = el("div", "parts-list");
-    HWBuilder.CATEGORY_ORDER.forEach((cat) => {
-      partsList.appendChild(renderPartRow(cat, build.items[cat]));
-    });
-    card.appendChild(partsList);
-
-    const footer = el("div", "build-footer");
-    const totals = el("div", "build-totals");
-    totals.appendChild(el("span", "total-usd", HWFormat.fmtUsd(build.totalUsd)));
-    if (build.totalBrl) totals.appendChild(el("span", "total-brl", HWFormat.fmtBrl(build.totalBrl)));
-    footer.appendChild(totals);
-    footer.appendChild(el("div", "psu-note", `${build.anchorCategories.length} âncora(s) · fonte ${build.minWattage}W+`));
-    card.appendChild(footer);
-
-    if (build.notes && build.notes.length) {
-      const notesBox = el("div", "build-notes");
-      build.notes.forEach((n) => {
-        const note = elHtml("div", "build-note", icon("alert"));
-        note.appendChild(el("span", null, n));
-        notesBox.appendChild(note);
-      });
-      card.appendChild(notesBox);
+    if (runnerUp) {
+      const diff = pctDiff(best.valueIndex, runnerUp.valueIndex);
+      card.appendChild(
+        el(
+          "p",
+          "build-compare",
+          diff > 0
+            ? `Entrega ${diff}% mais desempenho por dólar que a segunda colocada.`
+            : "Empatada em desempenho por dólar com a segunda colocada."
+        )
+      );
     }
 
+    card.appendChild(partsList(best));
+    const notes = notesBox(best);
+    if (notes) card.appendChild(notes);
     return card;
   }
+
+  /**
+   * As outras builds viram linhas comparaveis (total, desempenho, desempenho
+   * por US$ 100, distancia para a melhor) que abrem para mostrar as pecas.
+   * Antes eram cards iguais em tres colunas estreitas, que cortavam os nomes
+   * e obrigavam a ler seis pecas para comparar dois numeros.
+   */
+  function renderAltRow(build, best) {
+    const row = el("details", "alt-build");
+    const summary = el("summary", "alt-build-summary");
+
+    const head = el("div", "alt-build-head");
+    head.appendChild(el("span", "build-rank", `#${build.rank}`));
+    const titleWrap = el("div", "build-title-wrap");
+    titleWrap.appendChild(el("div", "build-title", buildTitle(build)));
+    titleWrap.appendChild(el("div", "build-subtitle", buildSubtitle(build)));
+    head.appendChild(titleWrap);
+    summary.appendChild(head);
+
+    const nums = el("div", "alt-build-nums");
+    nums.appendChild(metric("Total", HWFormat.fmtUsd(build.totalUsd)));
+    nums.appendChild(metric("Desempenho", HWFormat.fmtScore(build.performanceIndex)));
+    nums.appendChild(metric("Por US$ 100", perHundred(build)));
+    const diff = pctDiff(build.valueIndex, best.valueIndex);
+    nums.appendChild(metric("Contra a melhor", diff === 0 ? "igual" : `${diff}%`));
+    summary.appendChild(nums);
+    row.appendChild(summary);
+
+    const body = el("div", "alt-build-body");
+    body.appendChild(partsList(build));
+    const notes = notesBox(build);
+    if (notes) body.appendChild(notes);
+    row.appendChild(body);
+    return row;
+  }
+
+  const ALT_SORTS = [
+    { key: "value", label: "Melhor custo-benefício", fn: (a, b) => b.valueIndex - a.valueIndex },
+    { key: "price", label: "Menor preço", fn: (a, b) => a.totalUsd - b.totalUsd },
+    { key: "perf", label: "Maior desempenho", fn: (a, b) => b.performanceIndex - a.performanceIndex },
+  ];
 
   function renderBuilds(container, builds) {
     clear(container);
     if (builds.length === 0) {
       const empty = el("div", "empty-state");
       empty.appendChild(el("strong", null, "Nenhuma build completa com os dados atuais"));
-      empty.appendChild(el("div", null, "Rode a coleta para trazer mais produtos, ou revise itens pendentes na Database."));
+      empty.appendChild(el("div", null, "Atualize os preços para trazer mais produtos, ou corrija itens pendentes na Database."));
       container.appendChild(empty);
       return;
     }
 
     const [best, ...rest] = builds;
-    const bestWrap = el("div", "best-build-wrap");
-    bestWrap.appendChild(renderBuildCard(best, { highlight: true }));
-    container.appendChild(bestWrap);
+    container.appendChild(renderBestCard(best, rest[0]));
+    if (!rest.length) return;
 
-    if (rest.length) {
-      const grid = el("div", "builds-grid");
-      rest.forEach((b) => grid.appendChild(renderBuildCard(b)));
-      container.appendChild(grid);
-    }
+    const altHead = el("div", "alt-builds-head");
+    altHead.appendChild(el("h3", null, "Outras builds"));
+    const sortLabel = el("label", "alt-sort");
+    sortLabel.appendChild(document.createTextNode("Ordenar por "));
+    const select = el("select", "select-inline");
+    ALT_SORTS.forEach((o) => {
+      const opt = el("option", null, o.label);
+      opt.value = o.key;
+      select.appendChild(opt);
+    });
+    sortLabel.appendChild(select);
+    altHead.appendChild(sortLabel);
+    container.appendChild(altHead);
+
+    const list = el("div", "alt-builds");
+    const draw = () => {
+      clear(list);
+      const sort = ALT_SORTS.find((o) => o.key === select.value) || ALT_SORTS[0];
+      [...rest].sort(sort.fn).forEach((b) => list.appendChild(renderAltRow(b, best)));
+    };
+    select.addEventListener("change", draw);
+    draw();
+    container.appendChild(list);
   }
 
   function renderTopStrip(container, tops) {
@@ -157,16 +244,17 @@
         box.href = top.url;
         box.target = "_blank";
         box.rel = "noopener noreferrer";
+        box.title = top.name;
         box.appendChild(thumb(top, "thumb--sm"));
       }
 
       const body = el("div", "top-chip-body");
-      body.appendChild(el("div", "top-chip-label", `Top ${meta.label}`));
+      body.appendChild(el("div", "top-chip-label", meta.label));
       if (top) {
-        body.appendChild(el("div", "top-chip-name", top.name));
-        body.appendChild(
-          el("div", "top-chip-price", `${HWFormat.fmtUsd(top.price_usd)} · valor ${HWFormat.fmtScore(top.valueRatio)}`)
-        );
+        body.appendChild(el("div", "top-chip-name", HWFormat.displayName(top.name)));
+        const price = el("div", "top-chip-price", `${HWFormat.fmtUsd(top.price_usd)} · ${HWFormat.fmtValueRank(top)}`);
+        price.title = HWFormat.valueRatioTitle(top);
+        body.appendChild(price);
       } else {
         body.appendChild(el("div", "top-chip-name muted", "sem dados suficientes"));
       }

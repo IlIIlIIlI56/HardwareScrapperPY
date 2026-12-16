@@ -12,52 +12,9 @@
   <script src="js/app-bridge.js"></script>
   <script src="js/theme.js"></script>
 </head>
-<body>
-  <header class="site-header">
-    <div class="header-inner">
-      <div class="brand-row">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="4" y="4" width="16" height="16" rx="2"/>
-              <path d="M9 4v16M4 9h5M4 15h5"/>
-            </svg>
-          </span>
-          <div class="brand-text">
-            <h1>Build</h1>
-            <div class="brand-sub">Monte sua própria configuração</div>
-          </div>
-        </div>
-        <div class="header-actions">
-          <nav class="site-nav" aria-label="Seções">
-            <a href="index.html">Análise</a>
-            <a href="catalogo.html">Database</a>
-            <a href="build.html" class="active">Build</a>
-          </nav>
-          <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Alternar tema">
-            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
-            </svg>
-            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="4"/>
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-            </svg>
-          </button>
-          <button id="reset-all-btn" class="theme-toggle reset-all-btn" type="button" aria-label="Resetar todos os dados" hidden>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-      <p class="subtitle">
-        Escolha as peças você mesmo, uma categoria de cada vez. A lista de cada etapa já vem filtrada
-        pelo que é compatível com o que você já escolheu — soquete, tipo de memória, wattagem da
-        fonte. O filtro pode ser desligado, mas incompatibilidades reais continuam sinalizadas.
-      </p>
-      <p class="data-meta" id="data-meta">carregando metadados...</p>
-    </div>
-  </header>
+<body data-page="build">
+  <header class="site-header" id="site-header"></header>
+  <script src="js/layout.js"></script>
 
   <main class="container">
     <section class="panel" id="pcb-empty-state" hidden>
@@ -102,19 +59,7 @@
     </section>
   </main>
 
-  <footer class="site-footer">
-    <p>
-      Aplicativo portátil: tudo o que você coleta e cura fica em <code>dados/</code>, ao lado do
-      executável — copiar a pasta leva os dados junto. A análise roda inteira nesta máquina, sobre
-      os arquivos já baixados; o app só acessa a internet durante a coleta e ao procurar uma nova
-      versão.
-    </p>
-    <p class="footer-actions">
-      <button id="open-data-folder" class="btn btn-ghost btn-sm" type="button" hidden>Abrir pasta de Dados</button>
-      <span id="app-version" class="footer-version"></span>
-      <button id="check-update" class="btn btn-ghost btn-sm" type="button" hidden>Buscar atualizações</button>
-    </p>
-  </footer>
+  <footer class="site-footer" id="site-footer"></footer>
 
   <script src="js/format.js"></script>
   <script src="js/ui.js"></script>

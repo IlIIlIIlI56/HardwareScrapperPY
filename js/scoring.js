@@ -353,11 +353,33 @@ function scoreProducts(category, products, benchmarks) {
 
   const scored = initial.filter((p) => p.scored);
   const unscored = initial.filter((p) => !p.scored);
-  return [...flagValueOutliers(scored), ...unscored];
+  const checked = flagValueOutliers(scored);
+  annotateValueRank(checked.filter((p) => p.scored));
+  return [...checked, ...unscored];
+}
+
+/**
+ * Posicao de cada produto no ranking de custo-beneficio da PROPRIA categoria,
+ * em percentual: valueTopPct = 10 quer dizer "esta entre os 10% melhores".
+ *
+ * O valueRatio cru (desempenho/US$) nao e comparavel entre categorias -- um
+ * processador dava 217,7 e uma placa-mae 0,236 lado a lado na tela, e nenhum
+ * dos dois dizia se era bom. O percentual diz. O numero cru continua no
+ * objeto para ordenar e para quem quiser ve-lo (tooltip).
+ */
+function annotateValueRank(scoredList) {
+  const n = scoredList.length;
+  if (!n) return;
+  const sorted = [...scoredList].sort((a, b) => b.valueRatio - a.valueRatio);
+  sorted.forEach((p, i) => {
+    p.valueRank = i + 1;
+    p.valueTopPct = Math.max(1, Math.ceil(((i + 1) / n) * 100));
+  });
 }
 
 window.HWScoring = {
   scoreProducts,
+  annotateValueRank,
   SCORERS,
   isNotebookRam,
   diagnoseUnscored,

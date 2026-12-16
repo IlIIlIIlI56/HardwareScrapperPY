@@ -43,11 +43,11 @@
     } catch (err) {
       statusLines.push({ text: `Erro: ${err.message}`, level: "error" });
       statusLines.push({
-        text: 'Rode a coleta primeiro — use o botão "Coletar dados agora" no topo desta página.',
+        text: 'Rode a coleta primeiro — use o botão "Coletar preços agora" no topo desta página.',
         level: "warn",
       });
       HWRender.renderStatus(statusEl, statusLines);
-      metaEl.textContent = "sem dados coletados ainda";
+      metaEl.textContent = HWFormat.fmtDataMeta(null);
       return;
     }
 
@@ -56,10 +56,7 @@
       level: "ok",
     });
 
-    metaEl.textContent = productsData.total_products
-      ? `${productsData.total_products} produtos · coleta de ${HWFormat.fmtDate(productsData.scraped_at)} · ` +
-        `fonte: ${productsData.source}`
-      : "nenhum dado coletado ainda — use o botão \"Coletar dados agora\" acima";
+    metaEl.textContent = HWFormat.fmtDataMeta(productsData);
 
     const { added, ignored } = HWOverrides.overrideCounts();
     if (added || ignored) {
