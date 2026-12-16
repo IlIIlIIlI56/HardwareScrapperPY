@@ -180,26 +180,26 @@ então a identidade visual nova — para não refazer CSS duas vezes.
 Direção: **orçamento de balcão / etiqueta de preço**. A melhor build é desenhada como um orçamento
 impresso; o resto da interface fica quieto.
 
-- [ ] **3.1 Paleta**
-  - Grafite `#1C2230` (texto), cinza-silício `#E9EDF1` (fundo), branco `#FFFFFF` (folhas),
-    amarelo-etiqueta `#F2C230` (só o destaque da melhor build), vermelho-oferta `#C8372D`
-    (queda de preço, alertas). Equivalentes no tema escuro. Sai o verde-eco.
-- [ ] **3.2 Tipografia**
-  - Condensada com números fortes para preços e totais (ex.: Barlow Semi Condensed) + sans legível
-    para texto (ex.: Atkinson Hyperlegible). Arquivos `.woff2` embutidos no app (ele roda offline;
-    `appcore/server.py` já serve `.woff2`). Escala tipográfica definida em tokens.
-- [ ] **3.3 Menos "kit SaaS"**
-  - Caixa alta só onde agrega; tirar rótulos acima de cada número; não colocar tudo em caixas
-    arredondadas com a mesma sombra — usar hierarquia de raio e borda (orçamento ≠ lista ≠ filtro).
-- [ ] **3.4 Card da melhor build como orçamento**
-  - Peças em linhas, preços alinhados à direita, total grande no pé. Único elemento chamativo da
-    página.
-- [ ] **3.5 Ícone do app: pena branca**
-  - Substituir a folha (passa ideia ecológica) por uma pena branca — "preço leve em relação ao
-    desempenho". Onde: SVG `.brand-mark` nas três páginas, `assets/make_icon.py` (`icon.ico`) e
-    `assets/make_android_icons.py` (ícones em `android/app/src/main/res/mipmap-*`).
-- [ ] **3.6 Conferência final**
-  - Capturas em 390px e 1366px, claro e escuro; contraste AA; foco visível; `prefers-reduced-motion`.
+- [x] **3.1 Paleta** ✅ grafite `#1C2230`, mesa `#E9EDF1`, papel branco, amarelo-etiqueta `#F2C230`
+  (destaque e "marca-texto" do que foi editado), vermelho `#C8372D` só para o que ficou pior. Ação
+  principal em grafite; verde só como estado de sucesso. Tema escuro equivalente (mesa `#10141C`,
+  papel `#1A202C`). Cabeçalho vira uma faixa grafite com as abas sublinhadas em amarelo.
+- [x] **3.2 Tipografia** ✅ Barlow (texto) + Barlow Semi Condensed (títulos e números), em
+  `fonts/*.woff2` com a licença OFL ao lado; entram no `.spec` do Windows e no APK. (Atkinson
+  Hyperlegible foi descartada: o zero cortado atrapalhava a leitura de preços.)
+- [x] **3.3 Menos "kit SaaS"** ✅ sem caixa alta em rótulos, raios pequenos (papel, não cartão),
+  painéis sem contorno sobre a mesa, filtros ativos em grafite sólido.
+- [x] **3.4 Melhor build como orçamento** ✅ folha com borda picotada, etiqueta amarela, linhas
+  categoria · peça · pontilhado · preço, total grande abaixo de traço duplo, comparação em
+  marca-texto. "Outros orçamentos" em linhas com régua lateral e % negativo em vermelho. A "Build
+  atual" da página Build usa a mesma folha.
+- [x] **3.5 Ícone do app: "$" cortado** ✅ (no lugar da pena) — `assets/icon.svg` é a fonte do
+  desenho: "$" amarelo partido, metade de cima girando enquanto a lâmina passa da esquerda para a
+  direita, lâmina de borda a borda afinando com rastros, estilhaços. Usado no cabeçalho;
+  `assets/make_icon.py` e `assets/make_android_icons.py` rasterizam as mesmas coordenadas em Python
+  puro (`icon.ico` e `mipmap-*`).
+- [x] **3.6 Conferência final** ✅ 390px e 1366px, claro e escuro, três páginas e estado vazio;
+  contraste AA dos textos (muted 6,3:1 e faint 5,5:1 no papel); varredura sem erros de JS.
 
 ---
 

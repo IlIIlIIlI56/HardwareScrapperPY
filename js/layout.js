@@ -23,10 +23,6 @@
 
   const SVG = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 
-  const BRAND_ICON =
-    `<svg ${SVG}><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>` +
-    '<path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>';
-
   const THEME_ICONS =
     `<svg class="icon-moon" ${SVG}><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>` +
     `<svg class="icon-sun" ${SVG}><circle cx="12" cy="12" r="4"/>` +
@@ -48,7 +44,7 @@
       <div class="header-inner">
         <div class="brand-row">
           <a class="brand" href="index.html">
-            <span class="brand-mark">${BRAND_ICON}</span>
+            <img class="brand-mark" src="assets/icon.svg" alt="" width="38" height="38" />
             <span class="brand-text">
               <span class="brand-name">HardwareScrapper</span>
               <span class="brand-sub">Builds de custo-benefício do Comprasparaguai</span>

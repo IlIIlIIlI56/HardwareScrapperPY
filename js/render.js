@@ -30,6 +30,11 @@
     container.appendChild(list);
   }
 
+  /**
+   * Linha de orcamento: categoria | peca (com o pontilhado ate o preco) | preco.
+   * O pontilhado e o da nota de balcao: liga o nome ao valor quando a linha e
+   * larga, e e o que faz a lista se ler como orcamento e nao como tabela.
+   */
   function renderPartRow(category, item) {
     const meta = CATEGORY_META[category];
     const row = el("a", "part-row");
@@ -38,28 +43,26 @@
     row.rel = "noopener noreferrer";
     row.title = item.name;
 
-    const left = el("div", "part-left");
-    left.appendChild(thumb(item, "thumb--sm"));
-
-    const info = el("div", "part-info");
     const categoryLine = el("div", "part-category", meta.label);
     if (item.manuallyAdded) categoryLine.appendChild(el("span", "part-manual-tag", "revisado"));
-    info.appendChild(categoryLine);
-    // a categoria ja esta na linha de cima: o nome sai sem o prefixo repetido
-    info.appendChild(el("div", "part-name", HWFormat.displayName(item.name)));
+    row.appendChild(categoryLine);
 
+    const main = el("div", "part-left");
+    main.appendChild(thumb(item, "thumb--sm"));
+    const info = el("div", "part-info");
+    // a categoria ja esta na coluna ao lado: o nome sai sem o prefixo repetido
+    info.appendChild(el("div", "part-name", HWFormat.displayName(item.name)));
     // as specs relevantes ficam visiveis na linha da peca: sem elas, comparar
     // duas builds exigia abrir os seis anuncios de cada uma numa aba nova.
     const specs = describeSpecs(category, item.specs);
     if (specs) info.appendChild(el("div", "part-specs", specs));
-
-    left.appendChild(info);
+    main.appendChild(info);
+    main.appendChild(el("span", "part-leader"));
+    row.appendChild(main);
 
     const right = el("div", "part-right");
     right.appendChild(el("div", "part-price-usd", HWFormat.fmtUsd(item.price_usd)));
     if (item.price_brl) right.appendChild(el("div", "part-price-brl", HWFormat.fmtBrl(item.price_brl)));
-
-    row.appendChild(left);
     row.appendChild(right);
     return row;
   }
@@ -113,25 +116,52 @@
     return box;
   }
 
-  function renderBestCard(best, runnerUp) {
-    const card = el("article", "build-card build-card--best");
+  function fmtShortDate(iso) {
+    if (!iso) return null;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return null;
+    const date = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    const time = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    return `${date}, ${time}`;
+  }
 
-    const badge = elHtml("div", "best-badge", icon("award"));
-    badge.appendChild(document.createTextNode("Melhor custo-benefício geral"));
-    card.appendChild(badge);
+  /**
+   * A melhor build e apresentada como um orcamento de balcao: folha com a
+   * borda picotada, etiqueta amarela, as seis linhas com pontilhado, e o
+   * total grande embaixo de um traco duplo.
+   */
+  function renderBestCard(best, runnerUp, options) {
+    const card = el("article", "build-card build-card--best receipt");
 
-    const header = el("div", "build-header");
-    const titleWrap = el("div", "build-title-wrap");
-    titleWrap.appendChild(el("h3", "build-title", buildTitle(best)));
-    titleWrap.appendChild(el("div", "build-subtitle", buildSubtitle(best)));
-    header.appendChild(titleWrap);
-    card.appendChild(header);
+    const tag = el("div", "price-tag", "Melhor custo-benefício");
+    card.appendChild(tag);
 
-    const metrics = el("div", "build-metrics");
-    metrics.appendChild(metric("Total", HWFormat.fmtUsd(best.totalUsd), best.totalBrl ? HWFormat.fmtBrl(best.totalBrl) : null));
-    metrics.appendChild(metric("Desempenho", HWFormat.fmtScore(best.performanceIndex)));
-    metrics.appendChild(metric("Desempenho por US$ 100", perHundred(best)));
-    card.appendChild(metrics);
+    const when = fmtShortDate(options.pricesAt);
+    card.appendChild(el("div", "receipt-kicker", when ? `Orçamento nº 1 · preços de ${when}` : "Orçamento nº 1"));
+    card.appendChild(el("h3", "receipt-title", buildTitle(best)));
+    card.appendChild(el("div", "build-subtitle", buildSubtitle(best)));
+
+    card.appendChild(partsList(best));
+
+    const total = el("div", "receipt-total");
+    const left = el("div", "receipt-total-left");
+    left.appendChild(el("div", "receipt-total-label", "Total"));
+    const stats = el("div", "receipt-stats");
+    const stat = (value, label) => {
+      const s = el("span", "receipt-stat");
+      s.appendChild(el("b", null, value));
+      s.appendChild(document.createTextNode(` ${label}`));
+      return s;
+    };
+    stats.appendChild(stat(HWFormat.fmtScore(best.performanceIndex), "de desempenho"));
+    stats.appendChild(stat(perHundred(best), "por US$ 100"));
+    left.appendChild(stats);
+    total.appendChild(left);
+    const right = el("div", "receipt-total-right");
+    right.appendChild(el("div", "receipt-total-usd", HWFormat.fmtUsd(best.totalUsd)));
+    if (best.totalBrl) right.appendChild(el("div", "receipt-total-brl", HWFormat.fmtBrl(best.totalBrl)));
+    total.appendChild(right);
+    card.appendChild(total);
 
     if (runnerUp) {
       const diff = pctDiff(best.valueIndex, runnerUp.valueIndex);
@@ -146,7 +176,6 @@
       );
     }
 
-    card.appendChild(partsList(best));
     const notes = notesBox(best);
     if (notes) card.appendChild(notes);
     return card;
@@ -175,7 +204,9 @@
     nums.appendChild(metric("Desempenho", HWFormat.fmtScore(build.performanceIndex)));
     nums.appendChild(metric("Por US$ 100", perHundred(build)));
     const diff = pctDiff(build.valueIndex, best.valueIndex);
-    nums.appendChild(metric("Contra a melhor", diff === 0 ? "igual" : `${diff}%`));
+    const vs = metric("Contra a melhor", diff === 0 ? "igual" : `${diff}%`);
+    if (diff < 0) vs.classList.add("metric--worse");
+    nums.appendChild(vs);
     summary.appendChild(nums);
     row.appendChild(summary);
 
@@ -211,11 +242,11 @@
     }
 
     const [best, ...rest] = builds;
-    container.appendChild(renderBestCard(best, rest[0]));
+    container.appendChild(renderBestCard(best, rest[0], options));
     if (!rest.length) return;
 
     const altHead = el("div", "alt-builds-head");
-    altHead.appendChild(el("h3", null, "Outras builds"));
+    altHead.appendChild(el("h3", null, "Outros orçamentos"));
     const sortLabel = el("label", "alt-sort");
     sortLabel.appendChild(document.createTextNode("Ordenar por "));
     const select = el("select", "select-inline");

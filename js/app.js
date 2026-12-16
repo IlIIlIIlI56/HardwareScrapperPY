@@ -121,7 +121,7 @@
       level: "ok",
     });
     HWRender.renderStatus(statusEl, statusLines);
-    HWRender.renderBuilds(buildsEl, builds);
+    HWRender.renderBuilds(buildsEl, builds, { pricesAt: productsData.scraped_at });
   }
 
   main().catch((err) => {

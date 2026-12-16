@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- "$" cortado: a lamina passa da esquerda para a direita; a metade de
+       cima ja abriu do lado esquerdo e ainda gira presa do direito. Fonte da
+       verdade do desenho: assets/make_icon.py gera o .ico e os mipmaps
+       Android a partir das mesmas coordenadas. -->
+  <defs>
+    <path id="hwc-s" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(32 32) scale(.8) translate(-32 -32)" d="M43 21.5C43 16 38 13 32 13C25.5 13 21 16.5 21 21.5C21 28 27 30 32 31.2C38 32.5 43 35.5 43 42C43 48 38 51 32 51C25.5 51 21 48 21 43" stroke-width="6.2"/>
+    <path id="hwc-b" fill="none" stroke-linecap="round" transform="translate(32 32) scale(.8) translate(-32 -32)" d="M32 7V57" stroke-width="5"/>
+    <clipPath id="hwc-top"><polygon points="-10,-10 74,-10 74,21.4 -10,44.2"/></clipPath>
+    <clipPath id="hwc-tile"><rect width="64" height="64" rx="14"/></clipPath>
+    <clipPath id="hwc-bot"><polygon points="-10,44.2 74,21.4 74,74 -10,74"/></clipPath>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#1c2230"/>
+  <g stroke="#f2c230">
+    <g transform="translate(0.5 -1) rotate(5 54 25.5)"><g clip-path="url(#hwc-top)"><use href="#hwc-s"/><use href="#hwc-b"/></g></g>
+    <g clip-path="url(#hwc-bot)" transform="translate(-1.2 1.2)"><use href="#hwc-s"/><use href="#hwc-b"/></g>
+  </g>
+  <!-- lamina de borda a borda, grossa na entrada (esquerda) e afinando ate
+       a saida; os rastros sao cunhas na cor do fundo que afinam junto -->
+  <g clip-path="url(#hwc-tile)">
+    <polygon fill="#ffffff" points="-1.62,45.18 64.91,20.81 65.93,20.68 65.09,21.27 -0.38,48.34"/>
+    <g fill="#1c2230">
+      <polygon points="-1.41,45.70 27.72,35.09 -1.10,46.49"/>
+      <polygon points="-0.90,47.02 17.82,39.98 -0.61,47.77"/>
+    </g>
+  </g>
+  <g fill="#f2c230">
+    <polygon points="48.6,24.4 53.4,21.4 51.4,26.4"/>
+    <polygon points="54.6,27.6 57.8,26.2 56,29.4"/>
+    <polygon points="50.8,18.2 53.6,16.8 52.8,19.8"/>
+  </g>
+</svg>
