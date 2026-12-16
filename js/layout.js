@@ -91,7 +91,15 @@
   }
 
   const header = document.getElementById("site-header");
-  if (header) renderHeader(header);
+  if (header) {
+    renderHeader(header);
+    // altura real do cabecalho fixo, para o que gruda logo abaixo dele (a
+    // build atual na pagina Build) nao ficar escondido atras
+    const syncHeight = () =>
+      document.documentElement.style.setProperty("--header-h", `${header.offsetHeight}px`);
+    syncHeight();
+    if (window.ResizeObserver) new ResizeObserver(syncHeight).observe(header);
+  }
 
   window.HWLayout = { renderFooter, PAGES };
 })();

@@ -19,44 +19,51 @@
   <main class="container">
     <section class="panel" id="pcb-empty-state" hidden>
       <div class="empty-state">
-        <strong>Nenhum dado coletado ainda</strong>
-        <div>Vá para a página <a href="index.html">Análise</a> e use "Coletar dados agora" antes de montar uma build.</div>
+        <strong>Nenhum preço coletado ainda</strong>
+        <div>Vá para a página <a href="index.html">Análise</a> e use "Coletar preços agora" antes de montar uma build.</div>
       </div>
     </section>
 
-    <section class="panel" id="pcb-wizard-panel" hidden>
-      <div class="pcb-wizard-head">
-        <h2>Montar build</h2>
-        <label class="pcb-compat-toggle">
-          <input type="checkbox" id="pcb-compat-toggle" checked />
-          Filtrar por compatibilidade
-        </label>
+    <!-- duas colunas no desktop: escolha das pecas a esquerda e a build atual
+         fixa a direita, com o total sempre visivel; no celular a build atual
+         fica abaixo e uma barra no rodape da tela mostra o total -->
+    <div class="pcb-layout">
+      <div class="pcb-main">
+        <section class="panel" id="pcb-wizard-panel" hidden>
+          <div class="pcb-wizard-head">
+            <h2>Escolha as peças</h2>
+            <label class="pcb-compat-toggle">
+              <input type="checkbox" id="pcb-compat-toggle" checked />
+              Só peças compatíveis
+            </label>
+          </div>
+          <p class="panel-hint" id="pcb-compat-hint">
+            Cada etapa mostra só o que combina com as peças já escolhidas. Sem o filtro, a build
+            atual avisa se algo não for compatível.
+          </p>
+          <div class="pcb-steps" id="pcb-steps"></div>
+          <div id="pcb-picker"></div>
+        </section>
+
+        <section class="panel" id="pcb-saved-panel" hidden>
+          <h2>Builds salvas</h2>
+          <p class="panel-hint">
+            Abra uma build salva para continuar editando, ou compartilhe a lista de peças com
+            preços e links.
+          </p>
+          <div id="pcb-saved"></div>
+        </section>
       </div>
-      <p class="panel-hint" id="pcb-compat-hint">
-        Cada etapa mostra só peças compatíveis com o que você já escolheu. Desligar o filtro libera
-        qualquer peça da categoria — se a combinação final tiver um problema real (soquete, memória
-        ou fonte incompatível), a build atual mostra um aviso explicando exatamente qual. Memória RAM
-        aceita até 4 pentes e Armazenamento até 2 unidades; as demais categorias são uma peça só.
-      </p>
-      <div class="pcb-steps" id="pcb-steps"></div>
-      <div id="pcb-picker"></div>
-    </section>
 
-    <section class="panel" id="pcb-current-panel" hidden>
-      <h2>Build atual</h2>
-      <div id="pcb-current"></div>
-    </section>
+      <aside class="pcb-aside">
+        <section class="panel" id="pcb-current-panel" hidden>
+          <h2>Build atual</h2>
+          <div id="pcb-current"></div>
+        </section>
+      </aside>
+    </div>
 
-    <section class="panel" id="pcb-saved-panel" hidden>
-      <h2>Builds salvas</h2>
-      <p class="panel-hint">
-        Cada build salva fica guardada em <code>dados/decisoes.json</code>, junto com o resto da sua
-        curadoria. Em "Compartilhar" você gera um .txt com nome, preço e link de cada peça — no
-        computador ele vai para <code>dados/exportacoes/</code>, no celular abre o menu de
-        compartilhamento do Android — ou copia a lista inteira para a área de transferência.
-      </p>
-      <div id="pcb-saved"></div>
-    </section>
+    <div class="pcb-mobile-bar" id="pcb-mobile-bar" hidden></div>
   </main>
 
   <footer class="site-footer" id="site-footer"></footer>

@@ -17,12 +17,16 @@
   <script src="js/layout.js"></script>
 
   <main class="container">
-    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Seções da Database"></div>
 
     <!-- ------------------------------------------------------ produtos -->
-    <div id="tab-products">
+    <div id="tab-products" role="tabpanel" aria-labelledby="tab-btn-products">
       <section class="panel">
-        <h2>Filtros</h2>
+        <h2>Produtos coletados</h2>
+        <p class="panel-hint">
+          Corrija aqui os dados que a leitura automática dos anúncios não conseguiu entender. Itens
+          pendentes ficam de fora das builds até serem corrigidos.
+        </p>
         <div class="toolbar">
           <div class="chip-group" id="category-filter"></div>
         </div>
@@ -49,12 +53,12 @@
     </div>
 
     <!-- -------------------------------------------- base de performance -->
-    <div id="tab-benchmarks" hidden>
+    <div id="tab-benchmarks" role="tabpanel" aria-labelledby="tab-btn-benchmarks" hidden>
       <section class="panel" id="benchdb-panel"></section>
     </div>
 
     <!-- -------------------------------------------------------- backup -->
-    <div id="tab-backup" hidden>
+    <div id="tab-backup" role="tabpanel" aria-labelledby="tab-btn-backup" hidden>
       <section class="panel" id="backup-panel"></section>
     </div>
   </main>

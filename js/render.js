@@ -193,8 +193,15 @@
     { key: "perf", label: "Maior desempenho", fn: (a, b) => b.performanceIndex - a.performanceIndex },
   ];
 
-  function renderBuilds(container, builds) {
+  function renderBuilds(container, builds, options = {}) {
     clear(container);
+    if (options.noData) {
+      const empty = el("div", "empty-state");
+      empty.appendChild(el("strong", null, "Ainda não há preços coletados"));
+      empty.appendChild(el("div", null, 'Use "Coletar preços agora", acima, para montar as primeiras builds.'));
+      container.appendChild(empty);
+      return;
+    }
     if (builds.length === 0) {
       const empty = el("div", "empty-state");
       empty.appendChild(el("strong", null, "Nenhuma build completa com os dados atuais"));

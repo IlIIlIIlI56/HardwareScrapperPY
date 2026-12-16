@@ -689,6 +689,10 @@ code, kbd, samp, pre {
 .search-wrap svg {
   position: absolute;
   left: 11px;
+  /* centralizado explicito: na Build o icone vem dentro de um <span>, e a
+     posicao "natural" dele caia na linha de base do texto, abaixo do meio */
+  top: 50%;
+  transform: translateY(-50%);
   width: 15px;
   height: 15px;
   color: var(--text-faint);
@@ -1435,8 +1439,10 @@ a.top-chip:hover {
 }
 
 .pcb-steps {
-  display: flex;
-  flex-wrap: wrap;
+  /* 3x2, como os destaques da Analise: com flex-wrap a sexta etapa ficava
+     sozinha numa segunda linha */
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin: 14px 0;
 }
@@ -1500,10 +1506,15 @@ a.top-chip:hover {
 }
 
 .pcb-step-label {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-faint);
+  font-size: 0.8rem;
+  font-weight: 560;
+  color: var(--text);
+}
+
+.pcb-step--done .pcb-step-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .pcb-step-value {
@@ -1513,14 +1524,9 @@ a.top-chip:hover {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 22ch;
+  max-width: 100%;
 }
 
-.pcb-step-value--empty {
-  color: var(--text-faint);
-  font-weight: 500;
-  font-style: italic;
-}
 
 .pcb-picker {
   border-top: 1px solid var(--border-soft);
@@ -1532,8 +1538,6 @@ a.top-chip:hover {
   flex-direction: column;
   gap: 7px;
   margin-top: 12px;
-  max-height: 560px;
-  overflow-y: auto;
 }
 
 .pcb-picker-item {
@@ -1544,6 +1548,107 @@ a.top-chip:hover {
   border: 1px solid var(--border-soft);
   border-radius: var(--radius);
   padding: 10px 12px;
+}
+
+.pcb-picker-item:hover {
+  border-color: var(--border);
+  background: var(--bg-elevated);
+}
+
+/* peca que ja esta na build: o verde marca a escolha, nao a acao */
+.btn-chosen {
+  color: var(--accent-text);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+/* ---- Build: duas colunas, build atual fixa a direita ---- */
+.pcb-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 0 18px;
+  align-items: start;
+}
+
+.pcb-aside {
+  /* a coluna ocupa a altura toda da linha: e o espaco por onde o painel
+     "gruda" enquanto a pagina rola (com a altura do proprio painel, o
+     sticky nao tinha para onde ir) */
+  align-self: stretch;
+}
+
+.pcb-aside .panel {
+  position: sticky;
+  top: calc(var(--header-h, 96px) + 14px);
+  max-height: calc(100vh - var(--header-h, 96px) - 28px);
+  overflow-y: auto;
+}
+
+/* na coluna estreita, os botoes Trocar/Remover descem para baixo do nome */
+.pcb-aside .pcb-current-row {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.pcb-aside .pcb-current-row .part-info {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.pcb-aside .pcb-current-row > .pcb-current-actions {
+  flex-basis: 100%;
+  padding-left: 46px;
+  gap: 4px;
+}
+
+.pcb-aside .pcb-current-row > .pcb-current-actions .btn {
+  padding: 2px 8px;
+}
+
+.pcb-progress {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.pcb-mobile-bar {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .pcb-layout { grid-template-columns: minmax(0, 1fr); }
+  .pcb-aside .panel { position: static; max-height: none; overflow: visible; }
+
+  .pcb-mobile-bar:not([hidden]) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: var(--bg-header);
+    backdrop-filter: saturate(180%) blur(12px);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+    border-top: 1px solid var(--border-soft);
+  }
+
+  .pcb-mobile-bar-info {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pcb-mobile-bar-info span {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  /* espaco para a barra nao cobrir o fim da pagina */
+  body[data-page="build"] .site-footer { padding-bottom: 84px; }
 }
 
 .pcb-picker-item-main {
@@ -1597,13 +1702,28 @@ a.top-chip:hover {
 }
 
 .pcb-current-row--empty {
-  color: var(--text-faint);
-  font-style: italic;
+  justify-content: space-between;
+  width: 100%;
+  font-family: inherit;
   font-size: 0.83rem;
+  color: var(--text-muted);
+  background: none;
+  border-style: dashed;
+  cursor: pointer;
+  text-align: left;
+}
+
+.pcb-current-row--empty:hover {
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+.pcb-empty-action {
+  color: var(--accent-text);
+  font-weight: 560;
 }
 
 .pcb-current-row .part-name {
-  display: block;
   color: var(--text);
   text-decoration: none;
 }
@@ -2745,6 +2865,7 @@ ul.methodology {
   .build-metrics  { grid-template-columns: 1fr; }
   .top-strip      { grid-template-columns: 1fr; }
   .alt-build-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pcb-steps      { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .toast-stack    { left: 12px; right: 12px; bottom: 12px; max-width: none; }
 }
 

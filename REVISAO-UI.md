@@ -74,7 +74,11 @@ então a identidade visual nova — para não refazer CSS duas vezes.
 
 ---
 
-## Fase 2 — Hierarquia e UX das telas
+## Fase 2 — Hierarquia e UX das telas ✅
+
+> Concluída. Além dos itens abaixo: primeira abertura do app (sem dados) mostra só a coleta e um
+> aviso, sem as seis caixas vazias; peças da metade de baixo do ranking aparecem como
+> "custo-benefício abaixo da média" em vez de "top 100%"; lupa da busca da Build centralizada.
 
 ### Análise (`index.html`, `js/render.js`)
 
@@ -119,35 +123,35 @@ então a identidade visual nova — para não refazer CSS duas vezes.
 
 ### Database (`catalogo.html`, `js/catalog.js`)
 
-- [ ] **2.8 Aba ativa na URL e navegação por teclado**
+- [x] **2.8 Aba ativa na URL e navegação por teclado**
   - Onde: `js/catalog.js:432` (`renderTabs`, `activeTab` é só variável local).
   - Fazer: refletir a aba em `location.hash` (`#benchmarks`, `#backup`) e restaurar ao abrir;
     setas ←/→ trocam de aba; `aria-controls` + `role="tabpanel"` nos painéis.
 
-- [ ] **2.9 Linguagem do cabeçalho**
+- [x] **2.9 Linguagem do cabeçalho**
   - Onde: subtítulo de `catalogo.html` ("…o regex do scraper não conseguiu extrair").
   - Fazer: falar do ponto de vista de quem usa: "Corrija os dados que a leitura automática dos
     anúncios não conseguiu entender."
 
 ### Build (`build.html`, `js/pc-builder.js`)
 
-- [ ] **2.10 Resumo da build sempre visível**
+- [x] **2.10 Resumo da build sempre visível**
   - Onde: painel `#pcb-current-panel` fica abaixo de uma lista com rolagem interna
     (`css/style.css:1426`, `max-height: 560px`).
   - Fazer: no desktop, duas colunas — lista de peças à esquerda, "Build atual" fixa à direita
     (`position: sticky`) com total e avisos. No celular, barra inferior fixa com total e
     "Ver build". Remover a rolagem interna da lista.
 
-- [ ] **2.11 Nomes das etapas consistentes**
+- [x] **2.11 Nomes das etapas consistentes**
   - Onde: passos `#pcb-steps` ("CPU", "MB", "RAM", "GPU", "SSD", "PSU").
   - Fazer: usar os mesmos nomes do resto do app (Processador, Placa-mãe, Memória, Placa de vídeo,
     Armazenamento, Fonte). No lugar de "Selecionar", mostrar o item escolhido ou nada.
 
-- [ ] **2.12 Menos verde nos botões "Selecionar"**
+- [x] **2.12 Menos verde nos botões "Selecionar"**
   - Onde: itens do picker em `js/pc-builder.js:591`.
   - Fazer: linha inteira clicável com botão neutro; verde só no item já selecionado.
 
-- [ ] **2.13 Textos de ajuda mais curtos**
+- [x] **2.13 Textos de ajuda mais curtos**
   - Onde: `build.html` — subtítulo, dica de compatibilidade e dica de builds salvas falam de
     `dados/decisoes.json` e `dados/exportacoes/`.
   - Fazer: uma frase por bloco, sem caminhos de arquivo; detalhes técnicos vão para o README.

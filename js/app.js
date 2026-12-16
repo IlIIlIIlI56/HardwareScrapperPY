@@ -91,6 +91,16 @@
     }
     HWRender.renderStatus(statusEl, statusLines);
 
+    // primeira abertura: nada coletado ainda. Seis caixas "sem dados" e um
+    // aviso de "nenhuma build completa" so repetiriam o que o painel de
+    // coleta, no topo, ja diz.
+    if (!productsData.total_products) {
+      const topPanel = document.getElementById("top-strip-panel");
+      if (topPanel) topPanel.hidden = true;
+      HWRender.renderBuilds(buildsEl, [], { noData: true });
+      return;
+    }
+
     const emptyCats = HWBuilder.CATEGORY_ORDER.filter((cat) => scoredByCategory[cat].length === 0);
     if (emptyCats.length) {
       statusLines.push({

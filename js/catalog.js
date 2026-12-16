@@ -16,7 +16,25 @@
     { key: "benchmarks", label: "Base de performance" },
     { key: "backup", label: "Backup e exportação" },
   ];
-  let activeTab = "products";
+  // a aba ativa vive no hash da URL (#benchmarks, #backup): recarregar a
+  // pagina ou voltar pelo historico mantem a pessoa onde ela estava
+  function tabFromHash() {
+    const key = window.location.hash.replace("#", "");
+    return TABS.some((t) => t.key === key) ? key : "products";
+  }
+
+  let activeTab = tabFromHash();
+
+  function selectTab(key, focus) {
+    if (key === activeTab) return;
+    activeTab = key;
+    history.replaceState(null, "", key === "products" ? window.location.pathname : `#${key}`);
+    renderAll();
+    if (focus) {
+      const btn = document.getElementById(`tab-btn-${key}`);
+      if (btn) btn.focus();
+    }
+  }
 
   const STATUS_LABEL = { scored: "Pontuado", pending: "Pendente", added: "Revisado", ignored: "Ignorado" };
 
@@ -116,7 +134,9 @@
     if (entry && entry.scored) {
       const score = el("div", "catalog-item-score");
       score.appendChild(elHtml("span", null, `Desempenho <b>${HWFormat.fmtScore(entry.perfScore)}</b>`));
-      score.appendChild(elHtml("span", null, `Índice de valor <b>${HWFormat.fmtScore(entry.valueRatio)}</b>`));
+      const rank = el("span", null, HWFormat.fmtValueRank(entry));
+      rank.title = HWFormat.valueRatioTitle(entry);
+      score.appendChild(rank);
       main.appendChild(score);
     } else if (entry && entry.reason && !isOpen) {
       main.appendChild(el("div", "catalog-item-score", entry.reason));
@@ -435,13 +455,26 @@
   function renderTabs() {
     const nav = document.getElementById("tabs");
     clear(nav);
-    TABS.forEach((t) => {
-      const btn = el("button", `tab-btn${activeTab === t.key ? " active" : ""}`, t.label);
+    TABS.forEach((t, idx) => {
+      const selected = activeTab === t.key;
+      const btn = el("button", `tab-btn${selected ? " active" : ""}`, t.label);
+      btn.type = "button";
+      btn.id = `tab-btn-${t.key}`;
       btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", String(activeTab === t.key));
-      btn.addEventListener("click", () => {
-        activeTab = t.key;
-        renderAll();
+      btn.setAttribute("aria-selected", String(selected));
+      btn.setAttribute("aria-controls", `tab-${t.key}`);
+      // padrao WAI-ARIA de abas: so a ativa entra no Tab; setas trocam
+      btn.tabIndex = selected ? 0 : -1;
+      btn.addEventListener("click", () => selectTab(t.key, false));
+      btn.addEventListener("keydown", (e) => {
+        let next = null;
+        if (e.key === "ArrowRight") next = TABS[(idx + 1) % TABS.length];
+        else if (e.key === "ArrowLeft") next = TABS[(idx - 1 + TABS.length) % TABS.length];
+        else if (e.key === "Home") next = TABS[0];
+        else if (e.key === "End") next = TABS[TABS.length - 1];
+        if (!next) return;
+        e.preventDefault();
+        selectTab(next.key, true);
       });
       nav.appendChild(btn);
     });

@@ -31,7 +31,7 @@
   ];
 
   const SORTS = [
-    { key: "value", label: "Melhor índice de valor" },
+    { key: "value", label: "Melhor custo-benefício" },
     { key: "perf", label: "Maior desempenho" },
     { key: "price-asc", label: "Menor preço" },
     { key: "price-desc", label: "Maior preço" },

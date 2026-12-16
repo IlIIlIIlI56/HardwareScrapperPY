@@ -52,9 +52,14 @@
     return `${(n / (1024 * 1024)).toFixed(1)} MB`;
   }
 
-  /** "top 10% em custo-benefício" -- ver annotateValueRank em scoring.js. */
+  /**
+   * "top 10% em custo-benefício" -- ver annotateValueRank em scoring.js. Da
+   * metade para baixo o percentual vira elogio involuntario ("top 100%"), entao
+   * ali a frase so diz que esta abaixo da media.
+   */
   function fmtValueRank(p) {
     if (!p || p.valueTopPct == null) return "";
+    if (p.valueTopPct > 50) return "custo-benefício abaixo da média";
     return `top ${p.valueTopPct}% em custo-benefício`;
   }
 
