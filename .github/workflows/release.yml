@@ -149,10 +149,13 @@ jobs:
           name: android-apk
           path: .
 
+      # Sem generate_release_notes: a descricao da Release e escrita a mao
+      # (no padrao das anteriores). Se a Release ja existir -- criada pelo
+      # site antes do workflow terminar --, este passo so anexa os arquivos
+      # e nao sobrescreve o texto.
       - uses: softprops/action-gh-release@v3
         with:
           name: HardwareScrapper ${{ github.ref_name }}
-          generate_release_notes: true
           files: |
             HardwareScrapper-*-windows.zip
             HardwareScrapper-*-android.apk
