@@ -1,0 +1,204 @@
+# Revisão de UI/UX — lista de correções
+
+Revisão feita em 16/12/2026 rodando o app (servidor local + base de exemplo com 42 produtos),
+em desktop (1366px) e celular (390px), temas claro e escuro.
+
+Cada item diz **onde** mexer, **o que** fazer e **como saber que ficou pronto**. A ordem das fases é
+a ordem sugerida de execução: primeiro o que está quebrado, depois a hierarquia das telas, e só
+então a identidade visual nova — para não refazer CSS duas vezes.
+
+---
+
+## Fase 1 — Bugs
+
+- [ ] **1.1 Lista de peças da página Build ilegível no celular**
+  - Onde: `css/style.css:1430` (`.pcb-picker-item`) e o bloco `@media (max-width: 560px)` em `css/style.css:2611`.
+  - Problema: preço e botão "Selecionar" não encolhem; o nome do produto fica numa coluna de ~80px,
+    uma palavra por linha.
+  - Fazer: abaixo de 560px, `flex-wrap: wrap` no item; nome ocupa a linha inteira; preço + botão
+    descem para uma segunda linha alinhada à direita.
+  - Pronto quando: em 390px de largura o nome do produto cabe em no máximo 2 linhas.
+
+- [ ] **1.2 Nomes de peças cortados nas builds (celular)**
+  - Onde: `css/style.css:2613` — `.part-name, .part-specs { max-width: 20ch; }`.
+  - Fazer: remover o `max-width` fixo; deixar o nome quebrar em até 2 linhas
+    (`-webkit-line-clamp: 2`) e o preço ficar fixo à direita.
+  - Pronto quando: em 390px dá para identificar cada peça da build sem abrir o link.
+
+- [ ] **1.3 Contadores dos filtros de status zerados**
+  - Onde: `js/catalog.js:453-455` (`renderAll`) e `js/catalog.js:198` (`renderFilters`).
+  - Problema: `renderFilters()` desenha `state.counts` antes de `renderList()` → `currentRows()`
+    chamar `recompute()`. Aberto fora do app, os chips mostram "Pendentes 0 / Pontuados 0" enquanto o
+    resumo mostra os números certos.
+  - Fazer: chamar `HWCat.recompute()` no início de `renderAll()` (antes de `renderFilters()`).
+  - Pronto quando: abrindo `catalogo.html` direto no navegador, chips e resumo batem.
+
+- [ ] **1.4 Botões e mensagens duplicados no painel de revisão**
+  - Onde: `js/catalog.js:139` e `:149` (botões do cabeçalho do item) e `js/review.js:249`, `:269`,
+    `:278`, `:290` (painel aberto).
+  - Problema: com o painel aberto aparecem dois "Fechar", "Ignorar" + "Ignorar item", e
+    "Falta preencher: Modelo." duas vezes (motivo no topo + pré-visualização embaixo).
+  - Fazer: com o item aberto, esconder os botões do cabeçalho (ficam só os do painel); na
+    pré-visualização, mostrar só o resultado do que foi digitado ("Vai pontuar como RTX 4060"), não
+    repetir o motivo.
+  - Pronto quando: o painel aberto tem um único "Fechar", um único "Ignorar item" e nenhuma frase
+    repetida.
+
+- [ ] **1.5 Contraste de texto abaixo do mínimo (WCAG AA)**
+  - Onde: tokens em `css/style.css` — `--text-faint` (#a1a5aa, contraste 2,48:1 sobre branco) e
+    `--text-muted` (#767b81, 4,27:1). `--text-faint` é usado em 25 lugares, incluindo os preços em R$.
+  - Fazer: `--text-muted` → ~#646970 (≥ 4,5:1); `--text-faint` só para elementos decorativos —
+    trocar por `--text-muted` onde houver texto que a pessoa precisa ler (preço em R$, metadados).
+    No escuro, `--text-faint` (#6b7178, 3,74:1) também sobe.
+  - Pronto quando: todo texto legível passa 4,5:1 nos dois temas.
+
+- [ ] **1.6 Fontes pequenas demais**
+  - Onde: `css/style.css:508, 935, 989, 1049, 1125, 1184, 1213, 1815, 1832, 2054`
+    (`font-size` entre 0,58rem e 0,68rem ≈ 9–11px).
+  - Fazer: piso de 0,75rem (12px) para qualquer texto.
+  - Pronto quando: `grep "font-size: 0.[56]" css/style.css` não retorna nada.
+
+- [ ] **1.7 Grafia errada dos modelos ("I5-12400F")**
+  - Onde: `js/ui.js:162` e `:175` — `s.model_key.toUpperCase()`.
+  - Fazer: formatar com uma função própria: prefixos Intel em minúsculo (`i3/i5/i7/i9`), o resto em
+    maiúsculas ("Ryzen 5 5600", "RTX 4060", "RX 7600").
+  - Pronto quando: aparece "i5-12400F" e "Ryzen 7 5700X".
+
+- [ ] **1.8 Textos com erro**
+  - "Ignorar os 1 filtrados" → plural correto ("Ignorar 1 item filtrado" / "Ignorar os 12 itens
+    filtrados") — `js/catalog.js:312`.
+  - "EXTRAIDO DO NOME" → "Extraído do nome", e mostrar `vram_gb: 2` como "VRAM: 2 GB" — `js/review.js`.
+
+---
+
+## Fase 2 — Hierarquia e UX das telas
+
+### Análise (`index.html`, `js/render.js`)
+
+- [ ] **2.1 Resultado primeiro, coleta depois**
+  - Onde: `index.html:72` (painel "Coleta de dados" é o primeiro da página).
+  - Fazer: quando já existe base coletada, a coleta vira uma linha discreta no cabeçalho
+    ("Preços de 15/12, 21:40 · Atualizar preços"); o painel grande só aparece sem dados ou durante a
+    coleta. A melhor build passa a ser o primeiro conteúdo da página.
+  - Pronto quando: em 1366×900 a build #1 aparece sem rolar.
+
+- [ ] **2.2 "Valor" dos itens TOP com escalas incomparáveis**
+  - Onde: `js/render.js:168` (`valor ${fmtScore(top.valueRatio)}`) e `js/pc-builder.js:601`.
+  - Problema: lado a lado aparecem "valor 217,7" (CPU), "0,236" (placa-mãe), "13,4" (fonte).
+  - Fazer: exibir uma medida relativa dentro da categoria — percentil ("melhor que 92% dos
+    processadores") ou índice 0–100 normalizado pelo melhor item da categoria. O número bruto pode
+    ir para um `title`/tooltip.
+
+- [ ] **2.3 Dar contexto ao "Índice de valor" da build**
+  - Onde: métricas do card em `js/render.js` (`.build-metrics`).
+  - Fazer: trocar "0,098" por algo que se lê sozinho — p.ex. "Desempenho por US$ 100: 9,8" e
+    "+5% sobre a build #2".
+
+- [ ] **2.4 Tirar redundâncias do card de build**
+  - Onde: `js/render.js:77` (selo "Melhor custo-benefício geral") e `:83` (`#1`).
+  - Fazer: na build #1 fica só o selo; o `#N` aparece nas demais.
+  - Remover o prefixo de categoria do nome exibido ("Processador AMD Ryzen 5…" → "AMD Ryzen 5…",
+    "Placa Mãe ASUS…" → "ASUS…"), já que a categoria aparece no rótulo. Ajuda direto no item 1.2.
+    Fazer isso numa função de exibição em `js/format.js`, sem mexer no dado salvo.
+
+- [ ] **2.5 Builds alternativas em lista comparável**
+  - Onde: `.builds-grid` (3 colunas que cortam nomes no desktop).
+  - Fazer: lista de linhas compactas (âncora, total, desempenho, valor) que expandem para mostrar as
+    peças; ordenável por preço total e por valor.
+
+- [ ] **2.6 Faixa de itens TOP sem item órfão**
+  - Onde: `.top-strip` — 6 itens em 5 colunas deixam o 6º sozinho na segunda linha.
+  - Fazer: grid de 3×2 (ou 6 colunas em telas largas).
+
+- [ ] **2.7 "Pipeline de análise" e "Metodologia" recolhidos**
+  - Onde: `index.html:110-130`.
+  - Fazer: um `<details>` "Como as builds são calculadas", fechado por padrão.
+
+### Database (`catalogo.html`, `js/catalog.js`)
+
+- [ ] **2.8 Aba ativa na URL e navegação por teclado**
+  - Onde: `js/catalog.js:432` (`renderTabs`, `activeTab` é só variável local).
+  - Fazer: refletir a aba em `location.hash` (`#benchmarks`, `#backup`) e restaurar ao abrir;
+    setas ←/→ trocam de aba; `aria-controls` + `role="tabpanel"` nos painéis.
+
+- [ ] **2.9 Linguagem do cabeçalho**
+  - Onde: subtítulo de `catalogo.html` ("…o regex do scraper não conseguiu extrair").
+  - Fazer: falar do ponto de vista de quem usa: "Corrija os dados que a leitura automática dos
+    anúncios não conseguiu entender."
+
+### Build (`build.html`, `js/pc-builder.js`)
+
+- [ ] **2.10 Resumo da build sempre visível**
+  - Onde: painel `#pcb-current-panel` fica abaixo de uma lista com rolagem interna
+    (`css/style.css:1426`, `max-height: 560px`).
+  - Fazer: no desktop, duas colunas — lista de peças à esquerda, "Build atual" fixa à direita
+    (`position: sticky`) com total e avisos. No celular, barra inferior fixa com total e
+    "Ver build". Remover a rolagem interna da lista.
+
+- [ ] **2.11 Nomes das etapas consistentes**
+  - Onde: passos `#pcb-steps` ("CPU", "MB", "RAM", "GPU", "SSD", "PSU").
+  - Fazer: usar os mesmos nomes do resto do app (Processador, Placa-mãe, Memória, Placa de vídeo,
+    Armazenamento, Fonte). No lugar de "Selecionar", mostrar o item escolhido ou nada.
+
+- [ ] **2.12 Menos verde nos botões "Selecionar"**
+  - Onde: itens do picker em `js/pc-builder.js:591`.
+  - Fazer: linha inteira clicável com botão neutro; verde só no item já selecionado.
+
+- [ ] **2.13 Textos de ajuda mais curtos**
+  - Onde: `build.html` — subtítulo, dica de compatibilidade e dica de builds salvas falam de
+    `dados/decisoes.json` e `dados/exportacoes/`.
+  - Fazer: uma frase por bloco, sem caminhos de arquivo; detalhes técnicos vão para o README.
+
+### Geral (as três páginas)
+
+- [ ] **2.14 Botão "apagar tudo" fora do cabeçalho**
+  - Onde: `#reset-all-btn` em `index.html`, `catalogo.html`, `build.html`; lógica em
+    `js/app-chrome.js:41`.
+  - Fazer: mover para o rodapé (ou aba "Backup e exportação"), como botão de texto vermelho; não
+    deixar ação destrutiva com o mesmo peso visual do botão de tema.
+
+- [ ] **2.15 Identidade fixa no cabeçalho**
+  - Onde: bloco `.brand` das três páginas — título e ícone mudam por página.
+  - Fazer: nome e ícone do app fixos; a página atual é indicada só pela navegação.
+
+- [ ] **2.16 Cabeçalho comum num só lugar**
+  - Onde: o cabeçalho e o rodapé estão copiados nas três páginas HTML.
+  - Fazer: gerar cabeçalho/rodapé por JS (`js/app-chrome.js` já existe) para que as próximas
+    mudanças sejam feitas uma vez só.
+
+---
+
+## Fase 3 — Identidade visual nova
+
+Direção: **orçamento de balcão / etiqueta de preço**. A melhor build é desenhada como um orçamento
+impresso; o resto da interface fica quieto.
+
+- [ ] **3.1 Paleta**
+  - Grafite `#1C2230` (texto), cinza-silício `#E9EDF1` (fundo), branco `#FFFFFF` (folhas),
+    amarelo-etiqueta `#F2C230` (só o destaque da melhor build), vermelho-oferta `#C8372D`
+    (queda de preço, alertas). Equivalentes no tema escuro. Sai o verde-eco.
+- [ ] **3.2 Tipografia**
+  - Condensada com números fortes para preços e totais (ex.: Barlow Semi Condensed) + sans legível
+    para texto (ex.: Atkinson Hyperlegible). Arquivos `.woff2` embutidos no app (ele roda offline;
+    `appcore/server.py` já serve `.woff2`). Escala tipográfica definida em tokens.
+- [ ] **3.3 Menos "kit SaaS"**
+  - Caixa alta só onde agrega; tirar rótulos acima de cada número; não colocar tudo em caixas
+    arredondadas com a mesma sombra — usar hierarquia de raio e borda (orçamento ≠ lista ≠ filtro).
+- [ ] **3.4 Card da melhor build como orçamento**
+  - Peças em linhas, preços alinhados à direita, total grande no pé. Único elemento chamativo da
+    página.
+- [ ] **3.5 Ícone do app: pena branca**
+  - Substituir a folha (passa ideia ecológica) por uma pena branca — "preço leve em relação ao
+    desempenho". Onde: SVG `.brand-mark` nas três páginas, `assets/make_icon.py` (`icon.ico`) e
+    `assets/make_android_icons.py` (ícones em `android/app/src/main/res/mipmap-*`).
+- [ ] **3.6 Conferência final**
+  - Capturas em 390px e 1366px, claro e escuro; contraste AA; foco visível; `prefers-reduced-motion`.
+
+---
+
+## Fase 4 — Funcionalidades novas (opcional)
+
+- [ ] **4.1 Filtro por orçamento** — "builds até US$ X" na página Análise.
+- [ ] **4.2 Comparar duas builds** lado a lado (diferença de preço e desempenho por peça).
+- [ ] **4.3 Histórico de preço** — guardar o preço de cada coleta e mostrar "caiu 8% desde a última
+  coleta" nas peças e nas builds.
